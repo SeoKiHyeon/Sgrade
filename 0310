@@ -1,0 +1,431 @@
+카드 수집형 방치형 게임이라는 조건(단기 서비스, 비용 최소화, 구현 난이도 낮음)을 고려하면 **가장 현실적인 최종 구조는 “VRF → Session RNG → Pack RNG → Card RNG” 구조**입니다.
+여기에 **강화/합성은 pseudo-random**을 사용하고, 대신 **검증 가능성(event + deterministic formula)**을 제공하는 방식이 합리적입니다.
+
+# 1️⃣ 전체 RNG 아키텍처 (최종 구조)
+
+전체 흐름은 다음과 같습니다.
+
+```
+User
+ │
+ │ request pack open
+ ▼
+Smart Contract
+ │
+ │ requestRandomWords()
+ ▼
+Chainlink VRF
+ │
+ │ vrf_random
+ ▼
+Session RNG
+ │
+ ▼
+Pack RNG
+ │
+ ▼
+Card RNG
+ │
+ ▼
+Card Result
+```
+
+핵심 설계 목표
+
+* randomness 확보
+* 비용 최소화
+* 결과 검증 가능
+* 구현 단순성 유지
+
+---
+
+# 2️⃣ Randomness Layer 구조
+
+## Layer 1 — VRF Randomness
+
+VRF는 **게임 전체 randomness의 root seed** 역할을 합니다.
+
+```
+vrf_random
+```
+
+특징
+
+* cryptographic randomness
+* oracle proof 존재
+* 조작 불가능
+
+VRF는 매번 호출하지 않고 **session 단위로 사용**합니다.
+
+---
+
+## Layer 2 — Session RNG
+
+VRF 비용 절감을 위해 **session seed**를 생성합니다.
+
+```
+session_seed =
+keccak256(
+    vrf_random,
+    session_id
+)
+```
+
+목적
+
+* VRF 1회 → 여러 draw
+* randomness 확장
+
+예
+
+```
+1 VRF
+→ 100 pack open
+→ 500 card draw
+```
+
+---
+
+## Layer 3 — Pack RNG
+
+팩 단위 randomness를 생성합니다.
+
+```
+pack_seed =
+keccak256(
+    session_seed,
+    user_address,
+    pack_id
+)
+```
+
+목적
+
+* pack atomicity
+* 결과 고정
+* 전략적 draw 방지
+
+즉
+
+```
+pack 열기 → 카드 전체 결과 확정
+```
+
+---
+
+## Layer 4 — Card RNG
+
+팩 안 카드 randomness
+
+```
+card_random =
+keccak256(
+    pack_seed,
+    card_index
+)
+```
+
+예
+
+```
+card1 = hash(pack_seed,1)
+card2 = hash(pack_seed,2)
+card3 = hash(pack_seed,3)
+```
+
+---
+
+# 3️⃣ 카드 등급 확률 적용 방식
+
+랜덤 값은 다음처럼 사용합니다.
+
+```
+r = card_random % 10000
+```
+
+확률 테이블
+
+| Range     | 등급      |
+| --------- | ------- |
+| 0-1999    | D (20%) |
+| 2000-5499 | C (35%) |
+| 5500-8299 | B (28%) |
+| 8300-9599 | A (13%) |
+| 9600-9999 | S (4%)  |
+
+예
+
+```
+r = 9721
+→ S card
+```
+
+이 방식의 장점
+
+* 확률 관리 단순
+* 온체인 계산 쉬움
+* 검증 가능
+
+---
+
+# 4️⃣ 강화 RNG 구조 (Pseudo Random)
+
+강화는 VRF를 사용하지 않습니다.
+
+이유
+
+* 호출 비용 큼
+* 강화는 반복 행동
+* 경제 시스템 영향 낮음
+
+강화 randomness
+
+```
+enhance_random =
+keccak256(
+    block.prevrandao,
+    user_address,
+    card_id,
+    enhance_count
+)
+```
+
+성공 판정
+
+```
+r = enhance_random % 100
+```
+
+예
+
+| 강화 단계 | 성공률 |
+| ----- | --- |
+| +1    | 90% |
+| +2    | 70% |
+| +3    | 50% |
+| +4    | 30% |
+
+판정
+
+```
+if r < success_rate
+→ success
+else
+→ fail
+```
+
+---
+
+# 5️⃣ 합성 RNG 구조
+
+합성도 pseudo-random 사용.
+
+```
+fusion_random =
+keccak256(
+    block.prevrandao,
+    user,
+    card_ids,
+    fusion_nonce
+)
+```
+
+확률 예
+
+| 합성    | 성공률 |
+| ----- | --- |
+| D → C | 80% |
+| C → B | 60% |
+| B → A | 35% |
+| A → S | 30% |
+
+판정
+
+```
+r = fusion_random % 100
+
+if r < success_rate
+→ upgrade
+else
+→ fail
+```
+
+---
+
+# 6️⃣ Draw Index 정의 (중요)
+
+랜덤 계산에서 index 정의는 명확해야 합니다.
+
+예
+
+```
+card_random =
+keccak256(
+    pack_seed,
+    card_index
+)
+```
+
+card_index
+
+| index | 의미          |
+| ----- | ----------- |
+| 1     | pack card 1 |
+| 2     | pack card 2 |
+| 3     | pack card 3 |
+
+이렇게 해야
+
+* deterministic RNG
+* operator manipulation 방지
+
+---
+
+# 7️⃣ 이벤트 기반 검증 구조
+
+모든 randomness는 event로 공개합니다.
+
+예
+
+```
+event PackOpened(
+    address user,
+    uint256 packId,
+    uint256 packSeed
+)
+```
+
+```
+event CardMinted(
+    address user,
+    uint256 packId,
+    uint256 cardIndex,
+    uint256 cardId,
+    uint256 rarity
+)
+```
+
+이벤트 정보
+
+* packSeed
+* cardIndex
+* rarity
+
+---
+
+# 8️⃣ 외부 검증 방법
+
+사용자는 다음 데이터로 결과 검증 가능
+
+필요 데이터
+
+```
+vrf_random
+session_id
+pack_id
+card_index
+user_address
+```
+
+검증 과정
+
+1️⃣ session seed 계산
+
+```
+session_seed =
+hash(vrf_random, session_id)
+```
+
+2️⃣ pack seed 계산
+
+```
+pack_seed =
+hash(session_seed, user, pack_id)
+```
+
+3️⃣ card random 계산
+
+```
+card_random =
+hash(pack_seed, card_index)
+```
+
+4️⃣ rarity 계산
+
+```
+rarity = card_random % 10000
+```
+
+같은 결과가 나오면 **조작 없음**이 증명됩니다.
+
+---
+
+# 9️⃣ 보안 특성
+
+| 공격                    | 방어 방식               |
+| --------------------- | ------------------- |
+| Predictability        | VRF randomness      |
+| Front running         | pack atomic RNG     |
+| Operator manipulation | deterministic hash  |
+| Seed replay           | session_id 분리       |
+| Distribution bias     | large entropy space |
+
+---
+
+# 🔟 최종 RNG 구조 요약
+
+```
+VRF_random
+      │
+      ▼
+session_seed =
+hash(VRF_random, session_id)
+
+      │
+      ▼
+pack_seed =
+hash(session_seed, user, pack_id)
+
+      │
+      ▼
+card_random =
+hash(pack_seed, card_index)
+
+      │
+      ▼
+rarity =
+card_random % 10000
+```
+
+강화 / 합성
+
+```
+pseudo_random =
+hash(
+ block.prevrandao,
+ user,
+ action_nonce
+)
+```
+
+---
+
+# 1️⃣1️⃣ 최종 설계 장점
+
+이 구조의 장점
+
+* VRF 비용 최소화
+* 구현 단순
+* pack 결과 고정
+* 외부 검증 가능
+* Web3 게임 표준 구조
+
+---
+
+✅ **한 줄 정리**
+
+> 본 게임은 VRF 기반 seed를 생성한 뒤 Session RNG, Pack RNG, Card RNG의 계층적 구조를 통해 카드 뽑기 결과를 결정하며, 강화와 합성은 block entropy 기반 pseudo-random을 사용하여 비용을 최소화하면서도 deterministic 검증이 가능한 구조로 설계하였다.
+* **게임 RNG 아키텍처 다이어그램 (발표용)**
+* **VRF + Pack RNG 구현 코드**
+
+이거까지 만들면 **Web3 게임 RNG 설계 발표 자료로 거의 완성 수준**이 된다.
