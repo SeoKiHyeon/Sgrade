@@ -1,0 +1,36 @@
+hardhat 기반 블록체인 개발을 위한 개발환경 구성 명령어
+
+node -v
+
+nvm install 22
+nvm use 22
+
+mkdir ~~
+cd ~~
+
+npm init -y
+
+npm install --save-dev hardhat
+
+npx hardhat --init
+
+npm install --save-dev @nomicfoundation/hardhat-toolbox
+
+npm install @openzeppelin/contracts
+
+npm install @chainlink/contracts
+
+npm install dotenv
+
+npm install ethers
+
+npm install
+
+npx hardhat compile
+
+---
+# 테스트
+npx hardhat test
+
+# 배포
+npx hardhat run scripts/deploy.js --network hardhat
