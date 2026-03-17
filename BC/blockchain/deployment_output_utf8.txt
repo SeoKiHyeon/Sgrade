@@ -1,0 +1,11 @@
+﻿[dotenv@17.3.1] injecting env (5) from .env -- tip: ?숋툘  suppress all logs with { quiet: true }
+[dotenv@17.3.1] injecting env (0) from .env -- tip: ?∽툘 secrets for agents: https://dotenvx.com/as2
+Deploying NFT and Hybrid Gacha...
+NFT deployed to: 0x2a4dB6FC6f900668f73584012B38D144471dEF4f
+Gacha deployed to: 0x18c2D3E6a3AfFDb8B43EF60387228556D6bcBb93
+Transferring NFT ownership to Gacha contract...
+Ownership transferred.
+NFT_ADDRESS=0x2a4dB6FC6f900668f73584012B38D144471dEF4f
+GACHA_ADDRESS=0x18c2D3E6a3AfFDb8B43EF60387228556D6bcBb93
+
+Please update these in your scripts or environment if needed.
