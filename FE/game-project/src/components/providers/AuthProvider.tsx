@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from '@/hooks/useAuth';
+import { usePresenceHeartbeat } from '@/hooks/usePresenceHeartbeat';
 import { useUserStore } from '@/store/useUserStore';
 import { useGameStore } from '@/store/useGameStore';
 // TODO: BE SSE 엔드포인트 확정 후 아래 import 주석 해제
@@ -11,6 +12,8 @@ import { useRouter, usePathname } from 'next/navigation';
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   // 전역에서 로그인 상태 및 백엔드 연동 감시
   useAuth();
+  // Presence heartbeat follows the same authenticated session boundary as the global auth sync.
+  usePresenceHeartbeat();
 
   const { isAuthenticated, isNewUser } = useUserStore();
   const { accessToken } = useGameStore();
