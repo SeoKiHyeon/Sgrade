@@ -7,6 +7,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 import { sendGAEvent } from "@/lib/gtag";
+import { TutorialOverlay } from "@/components/TutorialOverlay";
 import "./quest.css";
 
 const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -1415,6 +1416,11 @@ export default function QuestPage() {
         </div>,
         document.body
       )}
+
+      {/* 튜토리얼 step 2(프로젝트 진행), 3(어려운 퀘스트), 5(불가능 퀘스트) */}
+      <TutorialOverlay forStep={2} />
+      <TutorialOverlay forStep={3} />
+      <TutorialOverlay forStep={5} />
     </div>
   );
 }

@@ -151,7 +151,8 @@ export default function MainHUD() {
             {/* 튜토리얼 테스트 버튼 (임시) */}
             <button
               onClick={() => {
-                sessionStorage.setItem('forceTutorial', 'true');
+                useGameStore.getState().setIsTutorialActive(true);
+                useGameStore.getState().setTutorialStep(0);
                 window.location.reload();
               }}
               className="relative flex items-center justify-center bg-red-600 font-bold active:translate-y-0.5 transition-all text-white text-[1cqw] rounded shadow border-2 border-red-800 hover:bg-red-500"

@@ -63,6 +63,10 @@ interface GameState {
   setSessionExpiredModal: (v: boolean) => void;
   isTutorialActive: boolean;
   setIsTutorialActive: (v: boolean) => void;
+  tutorialStep: number; // 0: 인트로, 1~6: 각 단계, 7: 완료
+  setTutorialStep: (step: number) => void;
+  isNavFaded: boolean;
+  setNavFaded: (v: boolean) => void;
 }
 
 export const useGameStore = create<GameState>()(
@@ -93,8 +97,12 @@ export const useGameStore = create<GameState>()(
   isHUDModalOpen: false,
   sessionExpiredModal: false,
   isTutorialActive: false,
+  tutorialStep: 0,
+  isNavFaded: false,
 
   setIsTutorialActive: (v) => set({ isTutorialActive: v }),
+  setTutorialStep: (step) => set({ tutorialStep: step }),
+  setNavFaded: (v) => set({ isNavFaded: v }),
   setAuth: (token) => set({ accessToken: token }),
   increaseScore: (by) => set((state) => ({ score: state.score + by })),
   increaseGold: (by) => set((state) => ({ gold: state.gold + by })),
@@ -213,6 +221,8 @@ export const useGameStore = create<GameState>()(
   {
     name: 'game-storage',
     partialize: (state) => ({
+      tutorialStep: state.tutorialStep,
+      isTutorialActive: state.isTutorialActive,
       quests: state.quests.map(q => ({
         id: q.id,
         status: q.status,

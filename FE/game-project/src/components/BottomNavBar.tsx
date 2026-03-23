@@ -10,7 +10,7 @@ const SUB_PAGES = ["/quest", "/gacha", "/card-list", "/enhance", "/synthesis", "
 
 
 export default function BottomNavBar() {
-  const { gameStatus, openComingSoonModal, isTutorialActive } = useGameStore();
+  const { gameStatus, openComingSoonModal, isTutorialActive, isNavFaded } = useGameStore();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -57,9 +57,17 @@ export default function BottomNavBar() {
     pathname === "/"          ? "메인"     : "";
 
   return (
-    <div className="absolute left-0 w-full z-[80] pointer-events-none overflow-hidden" style={{ bottom: "var(--game-clip-y, 0px)" }}>
+    <div 
+      className="absolute left-0 w-full z-[80] pointer-events-none overflow-hidden" 
+      style={{ 
+        bottom: "var(--game-clip-y, 0px)",
+        opacity: isNavFaded ? 0 : 1,
+        transition: 'opacity 0.5s ease-in-out',
+        pointerEvents: isNavFaded ? 'none' : 'auto'
+      }}
+    >
       <div
-        className="w-full bg-[#8ea4b8] border-t-4 border-x-2 border-b-2 border-black pointer-events-auto shadow-[0_-4px_10px_rgba(0,0,0,0.5)]"
+        className="w-full bg-[#8ea4b8] border-t-4 border-x-2 border-b-2 border-black shadow-[0_-4px_10px_rgba(0,0,0,0.5)]"
         style={{
           paddingTop: "0.6cqw",
           // iOS PWA 홈 인디케이터 영역 확보 (viewport-fit=cover 필요 — layout.tsx에 설정됨)

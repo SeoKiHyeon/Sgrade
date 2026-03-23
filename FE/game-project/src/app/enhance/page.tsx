@@ -6,6 +6,7 @@ import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 import { simulateEnhance, EnhanceResult, getEnhanceData } from "@/lib/enhanceLogic";
 import { EnhanceAnimationOverlay } from "./EnhanceAnimationOverlay";
+import { TutorialOverlay } from "@/components/TutorialOverlay";
 import "./enhance.css";
 
 const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -102,7 +103,7 @@ interface LocalEnhanceState {
 
 export default function EnhancePage() {
   const { getAccessToken } = usePrivy();
-  const { accessToken, gold, increaseGold } = useGameStore();
+  const { accessToken, gold, increaseGold, setNavFaded } = useGameStore();
 
   // --- 로컬 강화 상태 ---
   const [localEnhancements, setLocalEnhancements] = useState<Record<number, LocalEnhanceState>>({});
@@ -111,6 +112,7 @@ export default function EnhancePage() {
   // --- 애니메이션 상태 ---
   const [isAnimating, setIsAnimating] = useState(false);
   const [pendingResult, setPendingResult] = useState<(EnhanceResult & { previousStats: { skill1: number; skill2: number; skill3: number } }) | null>(null);
+  const [renderKey, setRenderKey] = useState(0); // 연속 강화 시 리마운트 트리거
 
   // --- 카드 목록 상태 ---
   const [cards, setCards] = useState<CardListItem[]>([]);
@@ -334,7 +336,7 @@ export default function EnhancePage() {
     <div className="cardlist-page-container enhance-page">
 
       {/* 상단 타이틀 */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', width: '100%', visibility: enhanceResult ? 'hidden' : 'visible' }}>
         <NineSliceBox
           src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
@@ -347,7 +349,7 @@ export default function EnhancePage() {
       </div>
 
       {/* 메인 콘텐츠 패딩 래퍼 */}
-      <div className="cardlist-content-padding">
+      <div className="cardlist-content-padding" style={{ visibility: enhanceResult ? 'hidden' : 'visible' }}>
 
         {/* ──── 좌측: 필터 + 카드 그리드 ──── */}
         <div className="cardlist-left-col">
@@ -427,6 +429,11 @@ export default function EnhancePage() {
                 ) : (
                   sortedCards.map(card => {
                     const isSelected = card.cardId === selectedCardId;
+                    const cardEnhancement = localEnhancements[card.cardId];
+                    const s1 = card.skill1.value + (cardEnhancement?.addedStats.skill1 || 0);
+                    const s2 = card.skill2.value + (cardEnhancement?.addedStats.skill2 || 0);
+                    const s3 = card.skill3.value + (cardEnhancement?.addedStats.skill3 || 0);
+                    
                     return (
                       <div
                         key={card.cardId}
@@ -435,9 +442,9 @@ export default function EnhancePage() {
                         onClick={() => handleCardClick(card.cardId)}
                       >
                         <img src={card.imageUrl} alt={card.name} draggable={false} loading="lazy" decoding="async" />
-                        <span className="cardlist-card-stat stat-1">{displaySkillType(card.skill1.skillType)} {card.skill1.value}</span>
-                        <span className="cardlist-card-stat stat-2">{displaySkillType(card.skill2.skillType)} {card.skill2.value}</span>
-                        <span className="cardlist-card-stat stat-3">{displaySkillType(card.skill3.skillType)} {card.skill3.value}</span>
+                        <span className="cardlist-card-stat stat-1">{displaySkillType(card.skill1.skillType)} {s1}</span>
+                        <span className="cardlist-card-stat stat-2">{displaySkillType(card.skill2.skillType)} {s2}</span>
+                        <span className="cardlist-card-stat stat-3">{displaySkillType(card.skill3.skillType)} {s3}</span>
                       </div>
                     );
                   })
@@ -533,6 +540,7 @@ export default function EnhancePage() {
                         }
 
                         increaseGold(-result.cost);
+                        setNavFaded(true); // 네비게이션 바 페이드 아웃
 
                         setPendingResult({
                           ...result,
@@ -548,85 +556,7 @@ export default function EnhancePage() {
                       강화하기
                     </button>
                   </>
-                ) : (
-                  <NineSliceBox 
-                    src={`${ASSET_BASE}/assets/008/questInf_001.webp`} 
-                    slice={[108, 260, 129, 340]} 
-                    framePadding={20} 
-                    borderScale={0.35} 
-                    className="cardlist-info-panel enhance-result-panel fade-in-up"
-                    style={{ flex: 1 }}
-                  >
-                    <div className="enhance-modal-title" style={{ fontSize: '28px', marginBottom: '20px', color: enhanceResult.success ? '#222' : '#888' }}>
-                      강화 {enhanceResult.success ? '성공!' : '실패'}
-                    </div>
-
-                    <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                      {enhanceResult.success && enhanceResult.statsAdded && (
-                        <div className="enhance-modal-content" style={{ textAlign: 'center' }}>
-                          <div className="enhance-modal-text" style={{ marginBottom: 8 }}>
-                            {displaySkillType(selectedListCard.skill1.skillType)} {enhanceResult.previousStats.skill1} &rarr; {enhanceResult.previousStats.skill1 + enhanceResult.statsAdded.skill1} <span style={{color: '#4caf50', fontWeight: 'bold'}}>(+{enhanceResult.statsAdded.skill1})</span>
-                          </div>
-                          <div className="enhance-modal-text" style={{ marginBottom: 8 }}>
-                            {displaySkillType(selectedListCard.skill2.skillType)} {enhanceResult.previousStats.skill2} &rarr; {enhanceResult.previousStats.skill2 + enhanceResult.statsAdded.skill2} <span style={{color: '#4caf50', fontWeight: 'bold'}}>(+{enhanceResult.statsAdded.skill2})</span>
-                          </div>
-                          <div className="enhance-modal-text" style={{ marginBottom: 8 }}>
-                            {displaySkillType(selectedListCard.skill3.skillType)} {enhanceResult.previousStats.skill3} &rarr; {enhanceResult.previousStats.skill3 + enhanceResult.statsAdded.skill3} <span style={{color: '#4caf50', fontWeight: 'bold'}}>(+{enhanceResult.statsAdded.skill3})</span>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {!enhanceResult.success && (
-                        <div className="enhance-modal-content" style={{ textAlign: 'center', marginTop: 10 }}>
-                          <div className="enhance-modal-text" style={{ color: '#ff6b6b', fontSize: '18px' }}>(스탯 변화 없음)</div>
-                        </div>
-                      )}
-                      
-                      <div className="enhance-modal-tries" style={{ marginTop: 20, marginBottom: 20, fontSize: '16px', color: '#111' }}>
-                        남은 강화횟수 : {Math.max(0, 7 - (displayEnhanceTries))}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', marginTop: 'auto' }}>
-                      <button 
-                        className="enhance-action-btn"
-                        style={{ marginTop: 0 }}
-                        // TODO: 테스트 모드 — 골드 부족해도 강화 가능 (BE 연동 시 골드 체크 복원)
-                        disabled={displayEnhanceTries >= 7}
-                        onClick={() => {
-                          setEnhanceResult(null);
-
-                          const result = simulateEnhance(selectedListCard.grade, displayEnhanceTries, gold);
-                          if (result.error === 'MAX_TRIES') {
-                            alert('강화 횟수를 초과했습니다.');
-                            return;
-                          }
-
-                          increaseGold(-result.cost);
-
-                          setPendingResult({
-                            ...result,
-                            previousStats: {
-                              skill1: displaySkill1,
-                              skill2: displaySkill2,
-                              skill3: displaySkill3,
-                            }
-                          });
-                          setIsAnimating(true);
-                        }}
-                      >
-                        연속 강화
-                      </button>
-                      <button 
-                        className="enhance-action-btn"
-                        style={{ background: '#7a7a7a', borderColor: '#4d4d4d', marginTop: 0 }}
-                        onClick={() => setEnhanceResult(null)}
-                      >
-                        확인
-                      </button>
-                    </div>
-                  </NineSliceBox>
-                )}
+                ) : null}
               </div>
             </div>
           ) : (
@@ -638,13 +568,23 @@ export default function EnhancePage() {
 
       </div>
 
-      {/* Phaser 애미메이션 렌더링 컨테이너 */}
+      {/* --- 강화 애니메이션 오버레이 (Phaser) --- */}
       {isAnimating && pendingResult && selectedListCard && (
         <EnhanceAnimationOverlay
-          card={selectedListCard}
+          key={`${selectedListCard.cardId}-${renderKey}`} // key 변경으로 리마운트 강제
+          card={{
+            cardId: selectedListCard.cardId,
+            grade: selectedListCard.grade,
+            imageUrl: selectedListCard.imageUrl,
+            skills: [
+              { type: selectedListCard.skill1.skillType, before: pendingResult.previousStats.skill1, after: pendingResult.previousStats.skill1 + (pendingResult.statsAdded?.skill1 ?? 0) },
+              { type: selectedListCard.skill2.skillType, before: pendingResult.previousStats.skill2, after: pendingResult.previousStats.skill2 + (pendingResult.statsAdded?.skill2 ?? 0) },
+              { type: selectedListCard.skill3.skillType, before: pendingResult.previousStats.skill3, after: pendingResult.previousStats.skill3 + (pendingResult.statsAdded?.skill3 ?? 0) },
+            ],
+          }}
           isSuccess={pendingResult.success}
           onShowResult={() => {
-            // 애니메이션 진행 중(3.5초 지점) 카드 왼쪽 슬라이드와 함께 실제 상태 반영 & 결과 모달 표출
+            // 애니메이션 종료 시점에 실제 상태 반영 & 결과 모달 표출
             let newLevel = displayEnhanceLevel;
             const prevAddedStats = currentEnhancement?.addedStats || { skill1: 0, skill2: 0, skill3: 0 };
             const newAddedStats = { ...prevAddedStats };
@@ -656,6 +596,7 @@ export default function EnhancePage() {
               newAddedStats.skill3 += pendingResult.statsAdded.skill3;
             }
 
+            setNavFaded(false); // 결과 모달 표출 시 NavBar 복원
             setLocalEnhancements(prev => ({
               ...prev,
               [selectedListCard.cardId]: {
@@ -665,16 +606,115 @@ export default function EnhancePage() {
               }
             }));
 
-            // 결과 모달 띄우기 (컴포넌트 마운트 및 CSS fade-in)
             setEnhanceResult(pendingResult);
           }}
-          onComplete={() => {
-            // 모든 연출 완전 종료 시 (4.5초) Phaser 컨테이너만 언마운트
-            setIsAnimating(false);
-            setPendingResult(null);
-          }}
+          onComplete={() => {}}
         />
       )}
+
+      {/* --- 결과 모달 --- */}
+      {enhanceResult && selectedListCard && (
+        <div className="enhance-result-modal-overlay">
+          <NineSliceBox
+            src={`${ASSET_BASE}/assets/008/questInf_001.webp`}
+            slice={[108, 260, 129, 340]}
+            framePadding={10}
+            borderScale={0.3}
+            className="enhance-result-modal-content"
+          >
+              <div className="enhance-modal-title" style={{ fontSize: '28px', marginBottom: '10px', color: enhanceResult.success ? '#1a3a8a' : '#555' }}>
+                강화 {enhanceResult.success ? '성공!' : '실패'}
+              </div>
+
+              <div className="enhance-modal-body">
+                {enhanceResult.success && enhanceResult.statsAdded ? (
+                  <div className="enhance-modal-stats-container">
+                    <div className="enhance-stats-header">
+                      <span>능력치</span>
+                      <span>상승 수치</span>
+                    </div>
+                    {/* ... (생략된 스탯 아이템들은 그대로 유지됨) */}
+                    <div className="enhance-stat-item">
+                      <span className="stat-name">{displaySkillType(selectedListCard.skill1.skillType)}</span>
+                      <div className="stat-change">
+                        <span>{enhanceResult.previousStats.skill1}</span>
+                        <span className="stat-arrow">→</span>
+                        <span className="stat-new">{enhanceResult.previousStats.skill1 + enhanceResult.statsAdded.skill1}</span>
+                        <span className="stat-bonus">(+{enhanceResult.statsAdded.skill1})</span>
+                      </div>
+                    </div>
+                    <div className="enhance-stat-item">
+                      <span className="stat-name">{displaySkillType(selectedListCard.skill2.skillType)}</span>
+                      <div className="stat-change">
+                        <span>{enhanceResult.previousStats.skill2}</span>
+                        <span className="stat-arrow">→</span>
+                        <span className="stat-new">{enhanceResult.previousStats.skill2 + enhanceResult.statsAdded.skill2}</span>
+                        <span className="stat-bonus">(+{enhanceResult.statsAdded.skill2})</span>
+                      </div>
+                    </div>
+                    <div className="enhance-stat-item">
+                      <span className="stat-name">{displaySkillType(selectedListCard.skill3.skillType)}</span>
+                      <div className="stat-change">
+                        <span>{enhanceResult.previousStats.skill3}</span>
+                        <span className="stat-arrow">→</span>
+                        <span className="stat-new">{enhanceResult.previousStats.skill3 + enhanceResult.statsAdded.skill3}</span>
+                        <span className="stat-bonus">(+{enhanceResult.statsAdded.skill3})</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="enhance-modal-fail-msg">
+                    <div className="fail-icon">❌</div>
+                    <p>강화에 실패하여 능력치가 상승하지 않았습니다.</p>
+                  </div>
+                )}
+                
+                <div className="enhance-modal-tries-badge">
+                  누적 강화 시도: <strong>{displayEnhanceTries + 1}회</strong>
+                </div>
+              </div>
+
+              <div className="enhance-modal-actions">
+                <button 
+                  className="enhance-modal-btn primary"
+                  disabled={displayEnhanceTries >= 7}
+                  onClick={() => {
+                    setEnhanceResult(null);
+                    const result = simulateEnhance(selectedListCard.grade, displayEnhanceTries, gold);
+                    if (result.error === 'MAX_TRIES') { alert('강화 횟수를 초과했습니다.'); return; }
+                    increaseGold(-result.cost);
+                    setPendingResult({
+                      ...result,
+                      previousStats: {
+                        skill1: displaySkill1,
+                        skill2: displaySkill2,
+                        skill3: displaySkill3,
+                      }
+                    });
+                    setRenderKey(prev => prev + 1);
+                    setIsAnimating(true);
+                    setNavFaded(true); 
+                  }}
+                >
+                  연속 강화
+                </button>
+                <button 
+                  className="enhance-modal-btn secondary"
+                  onClick={() => {
+                    setEnhanceResult(null);
+                    setPendingResult(null);
+                    setIsAnimating(false);
+                    setNavFaded(false);
+                  }}
+                >
+                  확인
+                </button>
+              </div>
+          </NineSliceBox>
+        </div>
+      )}
+
+      <TutorialOverlay forStep={4} />
     </div>
   );
 }

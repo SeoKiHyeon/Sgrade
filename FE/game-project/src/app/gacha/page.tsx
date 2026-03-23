@@ -5,6 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import { GachaRevealCard } from "./GachaRevealCard";
 import { GachaAnimationOverlay } from "./GachaAnimationOverlay";
+import { TutorialOverlay } from "@/components/TutorialOverlay";
 import "./gacha.css";
 import api from "@/lib/axios";
 import { sendGAEvent } from "@/lib/gtag";
@@ -494,6 +495,8 @@ export default function GachaPage() {
         )}
 
       </div>
+
+      <TutorialOverlay forStep={1} />
     </div>
   );
 }

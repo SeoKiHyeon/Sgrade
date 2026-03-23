@@ -258,11 +258,12 @@ export function GachaRevealCard({ card, revealDelay, statFontSize = 12, instantR
           position: 'absolute', width: '100%', height: '100%',
           backfaceVisibility: 'hidden',
           transform: 'rotateY(180deg)',
+          overflow: 'hidden',
           filter: isRevealed ? (GRADE_GLOW[grade] ?? undefined) : undefined,
         }}>
           <img
             src={card.imageUrl} alt={card.name} draggable={false}
-            style={{ width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', display: 'block' }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated', display: 'block' }}
           />
           <span className="gacha-card-stat stat-1" style={{ fontSize: statFontSize }}>
             {displaySkillType(card.skill1.skillType)} {card.skill1.value}

@@ -2,7 +2,6 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
-import { useUserStore } from "@/store/useUserStore";
 
 const ASSET_BASE = '';
 // const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'; (배포할 때는 여기 주석 해제할것)
@@ -106,8 +105,11 @@ export default function GameCanvas() {
             if (!cityBg || !playContainer || !tutorialContainer) return;
 
             if (currentStatus === "PLAYING") {
-              const isTutorialForce = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('forceTutorial') === 'true';
-              const isTutorial = (useUserStore.getState().level === 0 || isTutorialForce) && !tutorialState.finished;
+              // store 기반으로 튜토리얼 여부 판단 (level 체크 제거)
+              // forceTutorial 테스트 지원: MainHUD 버튼이 store에 직접 세팅함
+              const isTutorial = useGameStore.getState().isTutorialActive &&
+                                 useGameStore.getState().tutorialStep === 0 &&
+                                 !tutorialState.finished;
 
               if (isTutorial) {
                 if (!useGameStore.getState().isTutorialActive) {
@@ -235,11 +237,13 @@ export default function GameCanvas() {
                           alpha: 0,
                           duration: 1500,
                           onComplete: () => {
-                            useGameStore.getState().setIsTutorialActive(false);
+                            // 스토리 인트로 종료 → 튜토리얼 step 1 시작 (/gacha)
+                            useGameStore.getState().setTutorialStep(1);
                             tutorialState.finished = true;
                             sceneRef.registry.set('tutorialState', tutorialState);
                             tutorialContainer.setVisible(false);
                             if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('forceTutorial');
+                            router.push('/gacha');
                           }
                         });
                         return;

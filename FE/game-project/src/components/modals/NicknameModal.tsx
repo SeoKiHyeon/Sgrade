@@ -53,7 +53,16 @@ export default function NicknameModal({ onComplete }: NicknameModalProps) {
         setGameNickname(trimmed);
         setUserNickname(trimmed);
         finalizeOnboarding();
-        onComplete();
+
+        // 신규 유저 → 튜토리얼 이벤트 씬 진입 준비
+        // profileRes.data.data.level === 0 이면 튜토리얼 대상
+        const level = profileRes.data.data?.level ?? 0;
+        if (level === 0) {
+          useGameStore.getState().setIsTutorialActive(true);
+          useGameStore.getState().setTutorialStep(0);
+        }
+
+        onComplete(); // router.push('/') — page.tsx에서 startGame() 호출
       } else {
         setIsError(true);
         setMessage(response.data.error?.message || "닉네임 설정에 실패했습니다.");

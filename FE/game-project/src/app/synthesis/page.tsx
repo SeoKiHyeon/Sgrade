@@ -5,6 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 import { simulateSynthesis, getSynthesisProb, getSynthesisCost, getNextGrade, getRequiredCardCount } from "@/lib/synthesisLogic";
+import { TutorialOverlay } from "@/components/TutorialOverlay";
 import "./synthesis.css";
 
 const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -645,6 +646,8 @@ export default function SynthesisPage() {
         </NineSliceBox>
 
       </div>
+
+      <TutorialOverlay forStep={6} />
     </div>
   );
 }
