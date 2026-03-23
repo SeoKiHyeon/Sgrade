@@ -148,6 +148,21 @@ export default function MainHUD() {
                 style={{ width: "4.43cqw", height: "4.43cqw", imageRendering: "pixelated" }}
               />
             </button>
+            {/* 튜토리얼 테스트 버튼 (임시) */}
+            <button
+              onClick={() => {
+                sessionStorage.setItem('forceTutorial', 'true');
+                window.location.reload();
+              }}
+              className="relative flex items-center justify-center bg-red-600 font-bold active:translate-y-0.5 transition-all text-white text-[1cqw] rounded shadow border-2 border-red-800 hover:bg-red-500"
+              style={{
+                width: "4cqw",
+                height: "4cqw",
+              }}
+              title="튜토리얼 테스트"
+            >
+              TEST
+            </button>
           </div>
         </div>
       </div>

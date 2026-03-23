@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
+import { useUserStore } from "@/store/useUserStore";
 
 const ASSET_BASE = '';
 // const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'; (배포할 때는 여기 주석 해제할것)
@@ -12,7 +13,22 @@ const ASSET_BASE = '';
 export default function GameCanvas() {
   const gameRef = useRef<any>(null);
   const router = useRouter();
-  const { gameStatus } = useGameStore();
+  const { gameStatus, isTutorialActive } = useGameStore();
+
+  // 튜토리얼 중 전체화면 토글
+  const containerStyle = {
+    position: 'absolute' as const,
+    top: isTutorialActive ? 0 : 'calc(5.8cqw + 3px)', 
+    bottom: isTutorialActive ? 0 : 'calc(5.9cqw + 6px + env(safe-area-inset-bottom, 0px))', 
+    left: 0,
+    right: 0,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#000000',
+    touchAction: 'none' as const,
+    overflow: 'hidden' as const,
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -64,24 +80,241 @@ export default function GameCanvas() {
             const playContainer = scene.add.container(0, 0);
             playContainer.setVisible(false);
 
-            mainContainer.add([cityBg, playContainer]);
+            // 3. Tutorial Container
+            const tutorialContainer = scene.add.container(0, 0);
+            tutorialContainer.setVisible(false);
+
+            mainContainer.add([cityBg, playContainer, tutorialContainer]);
 
             scene.registry.set('currentStatus', useGameStore.getState().gameStatus);
             scene.registry.set('cityBg', cityBg);
             scene.registry.set('playContainer', playContainer);
             scene.registry.set('playAssetsLoaded', false);
             scene.registry.set('deskDataList', null);
+            scene.registry.set('tutorialContainer', tutorialContainer);
+            scene.registry.set('tutorialState', { loading: false, loaded: false, finished: false });
           },
           update: function (this: Phaser.Scene) {
             const currentStatus = this.registry.get('currentStatus');
             const cityBg = this.registry.get('cityBg');
             const playContainer = this.registry.get('playContainer');
+            const tutorialContainer = this.registry.get('tutorialContainer');
             const playAssetsLoaded = this.registry.get('playAssetsLoaded');
             const deskDataList = this.registry.get('deskDataList');
+            const tutorialState = this.registry.get('tutorialState');
             
-            if (!cityBg || !playContainer) return;
+            if (!cityBg || !playContainer || !tutorialContainer) return;
 
             if (currentStatus === "PLAYING") {
+              const isTutorialForce = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('forceTutorial') === 'true';
+              const isTutorial = (useUserStore.getState().level === 0 || isTutorialForce) && !tutorialState.finished;
+
+              if (isTutorial) {
+                if (!useGameStore.getState().isTutorialActive) {
+                  useGameStore.getState().setIsTutorialActive(true);
+                }
+
+                if (!tutorialState.loaded && !tutorialState.loading) {
+                  tutorialState.loading = true;
+                  this.registry.set('tutorialState', tutorialState);
+                  const sceneRef = this;
+                  const { width, height } = sceneRef.scale;
+
+                  let needsLoad = false;
+                  for (let i = 0; i < 4; i++) {
+                    const key = `tutorialStory_00${i}`;
+                    if (!this.textures.exists(key)) {
+                      this.load.image(key, `${ASSET_BASE}/assets/tutorial/${key}.webp`);
+                      needsLoad = true;
+                    }
+                  }
+
+                  const buildTutorialUI = () => {
+                    const sceneBg = sceneRef.add.rectangle(0, 0, width, height, 0x000000);
+                    const bgImage = sceneRef.add.image(0, 0, 'tutorialStory_000');
+                    bgImage.setDisplaySize(1920, 1080);
+                    
+                    const topBar = sceneRef.add.graphics();
+                    topBar.fillStyle(0x000000, 1);
+                    topBar.fillRect(-width / 2, -height / 2, width, 140);
+
+                    const bottomBar = sceneRef.add.graphics();
+                    bottomBar.fillStyle(0x000000, 1);
+                    bottomBar.fillRect(-width / 2, height / 2 - 300, width, 300);
+                    
+                    const clickText = sceneRef.add.text(width / 2 - 80, height / 2 - 50, '클릭하여 진행 ►', { fontFamily: "Stardust, sans-serif", fontSize: "24px", color: "#aaaaaa" }).setOrigin(1, 0.5);
+                    const nameText = sceneRef.add.text(-width / 2 + 120, height / 2 - 240, '', { fontFamily: "Stardust, sans-serif", fontSize: "40px", color: "#f1c40f", fontStyle: "bold" });
+                    const dialogText = sceneRef.add.text(-width / 2 + 120, height / 2 - 160, '', { fontFamily: "Stardust, sans-serif", fontSize: "36px", color: "#ffffff", wordWrap: { width: width - 240 } });
+                    dialogText.setLineSpacing(15);
+
+                    tutorialContainer.add([sceneBg, bgImage, topBar, bottomBar, clickText, nameText, dialogText]);
+
+                    const tutorialScenes = [
+                      {
+                        bg: 'tutorialStory_000',
+                        lines: [
+                          { speaker: "주인공 (독백)", text: "잠도 줄여가며 코드를 짰어. 싸피에서 보낸 그 치열한 시간들은 진짜였는데..." },
+                          { speaker: "주인공 (독백)", text: "왜 세상은 신입은 거들떠보지 않고, 경력직만 찾는거야? 경력은 어디서 쌓으라는거지?" },
+                          { speaker: "시스템", text: "[System: 중앙 집중형 데이터의 모순을 감지했습니다.]" },
+                          { speaker: "시스템", text: "[System: '제네시스 블록'과 동기화합니다.]" }
+                        ]
+                      },
+                      {
+                        bg: 'tutorialStory_001',
+                        lines: [
+                          { speaker: "주인공 (독백)", text: "음... 몇 시지? 노트북을 안 끄고 잤나?" },
+                          { speaker: "주인공 (독백)", text: "화면이 왜 이래? 이상한 글자들이...?" },
+                          { speaker: "시스템", text: "[System: 데이터 동기화 완료.]" },
+                          { speaker: "시스템", text: "[System: 당신은 이제 모든 개발자의 '온체인(On-chain)' 기록을 읽을 수 있습니다.]" },
+                          { speaker: "주인공 (독백)", text: "뭐? 제네시스 블록? 온체인 데이터? 이게 다 무슨 소리야...?" }
+                        ]
+                      },
+                      {
+                        bg: 'tutorialStory_002',
+                        lines: [
+                          { speaker: "주인공 (독백)", text: "하아... '제네시스 블록'인지 뭔지 때문에 잠만 설쳤네. 배고파. 컵라면이나 사자." },
+                          { speaker: "주인공 (독백)", text: "어제 그게 꿈이 아니었나? 지나가는 사람들 머리 위에 계속 이상한 수치들이 떠다니네..." },
+                          { speaker: "주인공 (독백)", text: "(카운터 앞에서 점원을 보고 멈칫) ...잠깐. 저 젊은 점원 머리 위에 저게 뭐야?" },
+                          { speaker: "시스템 오버레이", text: "[이름: 박코딩] [등급: S (Hidden)] [주요 기록: 이더리움 코어 컨트리뷰터(가명)]" },
+                          { speaker: "주인공", text: "박 씨... 아니, 'Master P'. 왜 여기서 썩고 계세요? 당신의 온체인 기록은 이미 세계 정점인데." },
+                          { speaker: "박 씨 (점원)", text: "...! 내, 내 기록을 읽을 수 있는 건가?" }
+                        ]
+                      },
+                      {
+                        bg: 'tutorialStory_003',
+                        lines: [
+                          { speaker: "주인공 (독백)", text: "방금 그 젊은 점원의 온체인 기록... 그건 거짓이 아니었어. 진짜 실력이야." },
+                          { speaker: "주인공 (독백)", text: "세상은 여전히 포장된 스펙과 학벌만 원하지만... 나는 '진짜'를 모으겠어. 이 투명한 데이터가 가리키는 그들을." },
+                          { speaker: "주인공", text: "학벌, 스펙, 인맥... 그런 건 이제 상관없어. 자본금 0원. 크루 1명." },
+                          { speaker: "주인공", text: "(비장하게) 하지만 내 눈에는 전 세계의 유니콘들이 보인다. 이제 내 회사는 '진짜'들로만 채운다." },
+                          { speaker: "주인공", text: "조작 불가능한 실력의 시대, 내가 열겠어." },
+                          { speaker: "주인공 (독백)", text: "그리고... 당신들도 내 S급이 될 준비가 되셨나요?" }
+                        ]
+                      }
+                    ];
+
+                    let currentSceneIndex = 0;
+                    let currentLineIndex = 0;
+                    let isEnding = false;
+                    let textTween: Phaser.Tweens.Tween | null = null;
+                    let bgTween: Phaser.Tweens.Tween | null = null;
+                    let zoomTween: Phaser.Tweens.Tween | null = null;
+                    let autoTimer: Phaser.Time.TimerEvent | null = null;
+
+                    const resetAutoTimer = () => {
+                      if (autoTimer) autoTimer.remove();
+                      autoTimer = sceneRef.time.delayedCall(5000, advanceLine);
+                    };
+
+                    const advanceLine = () => {
+                      if (tutorialState.finished || isEnding) return;
+                      // 페이드 중에 클릭하거나 타이머가 울리면 즉시 표시
+                      if (textTween && textTween.isPlaying()) {
+                        textTween.stop();
+                        nameText.setAlpha(1);
+                        dialogText.setAlpha(1);
+                        return; // 애니메이션 스킵만 하고 다음 대사로 바로 넘어가진 않음
+                      }
+                      
+                      const sceneData = tutorialScenes[currentSceneIndex];
+                      currentLineIndex++;
+                      if (currentLineIndex >= sceneData.lines.length) {
+                        currentSceneIndex++;
+                        currentLineIndex = 0;
+                      }
+                      showLine();
+                    };
+
+                    const showLine = () => {
+                      if (isEnding) return;
+                      // 스토리가 끝났을 때 페이드아웃 후 삭제
+                      if (currentSceneIndex >= tutorialScenes.length) {
+                        isEnding = true;
+                        sceneRef.tweens.add({
+                          targets: tutorialContainer,
+                          alpha: 0,
+                          duration: 1500,
+                          onComplete: () => {
+                            useGameStore.getState().setIsTutorialActive(false);
+                            tutorialState.finished = true;
+                            sceneRef.registry.set('tutorialState', tutorialState);
+                            tutorialContainer.setVisible(false);
+                            if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('forceTutorial');
+                          }
+                        });
+                        return;
+                      }
+                      
+                      const sceneData = tutorialScenes[currentSceneIndex];
+                      
+                      // 씬 진입 시 배경 교체 및 줌/페이드인 애니메이션
+                      if (currentLineIndex === 0) {
+                        bgImage.setTexture(sceneData.bg);
+                        bgImage.setDisplaySize(1920, 1080);
+                        bgImage.setScale(1);
+                        bgImage.setAlpha(0);
+                        
+                        if (bgTween) bgTween.stop();
+                        if (zoomTween) zoomTween.stop();
+                        
+                        bgTween = sceneRef.tweens.add({
+                          targets: bgImage,
+                          alpha: 1,
+                          duration: 1000,
+                          ease: 'Sine.easeInOut'
+                        });
+                        zoomTween = sceneRef.tweens.add({
+                          targets: bgImage,
+                          scale: 1.05,
+                          duration: 15000,
+                          ease: 'Linear'
+                        });
+                      }
+                      
+                      const line = sceneData.lines[currentLineIndex];
+                      nameText.setText(line.speaker);
+                      dialogText.setText(line.text);
+                      
+                      // 텍스트 페이드인 처리
+                      nameText.setAlpha(0);
+                      dialogText.setAlpha(0);
+                      if (textTween) textTween.stop();
+                      textTween = sceneRef.tweens.add({
+                        targets: [nameText, dialogText],
+                        alpha: 1,
+                        duration: 500,
+                        ease: 'Power2'
+                      });
+
+                      resetAutoTimer();
+                    };
+
+                    showLine();
+
+                    sceneRef.input.on('pointerdown', advanceLine);
+
+                    tutorialState.loaded = true;
+                    tutorialState.loading = false;
+                    sceneRef.registry.set('tutorialState', tutorialState);
+                    cityBg.setVisible(false);
+                    playContainer.setVisible(false);
+                    tutorialContainer.setVisible(true);
+                  };
+
+                  if (needsLoad) {
+                    this.load.once('complete', buildTutorialUI);
+                    this.load.start();
+                  } else {
+                    buildTutorialUI();
+                  }
+                } else if (tutorialState.loaded && !tutorialState.finished) {
+                  cityBg.setVisible(false);
+                  playContainer.setVisible(false);
+                  tutorialContainer.setVisible(true);
+                }
+                return;
+              }
+
               // ── Stage 2: 플레이 씬 진입 시 처음 한 번만 에셋 lazy 로드 ──
               if (!playAssetsLoaded && !this.registry.get('playAssetsLoading')) {
                 this.registry.set('playAssetsLoading', true);
@@ -347,23 +580,5 @@ export default function GameCanvas() {
     }
   }, [gameStatus]);
 
-  return (
-    <div
-      id="game-container"
-      style={{
-        position: 'absolute',
-        // 상단 토글바와 하단 네비게이션바를 피해서 정중앙 배치
-        top: 'calc(5.8cqw + 3px)', 
-        bottom: 'calc(5.9cqw + 6px + env(safe-area-inset-bottom, 0px))', 
-        left: 0,
-        right: 0,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#000000',
-        touchAction: 'none',
-        overflow: 'hidden',
-      }}
-    />
-  );
+  return <div id="game-container" style={containerStyle} />;
 }

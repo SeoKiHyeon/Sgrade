@@ -61,6 +61,8 @@ interface GameState {
   setCompleteQuestTrigger: (data: { deskId: number; questId: number; questType: 'MAIN' | 'SUB' } | null) => void;
   syncActiveQuests: (activeDesks: Array<{ deskId: number; questId: number; questType: 'main' | 'sub'; title: string; rewardGold: number; endAt: string; status?: string }>) => void;
   setSessionExpiredModal: (v: boolean) => void;
+  isTutorialActive: boolean;
+  setIsTutorialActive: (v: boolean) => void;
 }
 
 export const useGameStore = create<GameState>()(
@@ -90,7 +92,9 @@ export const useGameStore = create<GameState>()(
   completeQuestTrigger: null,
   isHUDModalOpen: false,
   sessionExpiredModal: false,
+  isTutorialActive: false,
 
+  setIsTutorialActive: (v) => set({ isTutorialActive: v }),
   setAuth: (token) => set({ accessToken: token }),
   increaseScore: (by) => set((state) => ({ score: state.score + by })),
   increaseGold: (by) => set((state) => ({ gold: state.gold + by })),

@@ -23,7 +23,7 @@ const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 export default function Home() {
   const { login, logout, authenticated, ready } = usePrivy();
   const { isAuthenticated, isNewUser, nickname } = useUserStore();
-  const { gameStatus, setNickname, startGame, setGameStatus, isHUDModalOpen } = useGameStore();
+  const { gameStatus, setNickname, startGame, setGameStatus, isHUDModalOpen, isTutorialActive } = useGameStore();
   const [syncTimedOut, setSyncTimedOut] = useState(false);
 
   // Problem 1: 인증 완료 시 게임 상태 동기화 (useUserStore 기준)
@@ -125,7 +125,7 @@ export default function Home() {
       )}
 
       {/* 3. 메인 HUD (PLAYING) */}
-      {gameStatus === "PLAYING" && (
+      {gameStatus === "PLAYING" && !isTutorialActive && (
         <div className="absolute inset-0 z-40 pointer-events-none">
           <MainHUD />
         </div>

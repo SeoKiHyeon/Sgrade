@@ -10,11 +10,14 @@ const SUB_PAGES = ["/quest", "/gacha", "/card-list", "/enhance", "/synthesis", "
 
 
 export default function BottomNavBar() {
-  const { gameStatus, openComingSoonModal } = useGameStore();
+  const { gameStatus, openComingSoonModal, isTutorialActive } = useGameStore();
   const router = useRouter();
   const pathname = usePathname();
 
   const isSubPage = SUB_PAGES.includes(pathname);
+
+  // 튜토리얼 중에는 메뉴 숨김
+  if (isTutorialActive) return null;
 
   // 메인 페이지(/)에서는 PLAYING 상태일 때만, 서브 페이지는 항상 표시
   if (!isSubPage && gameStatus !== "PLAYING") return null;
