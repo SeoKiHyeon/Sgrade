@@ -35,7 +35,7 @@ function createScenes(Phaser: any) {
     private CARD_H: number = 500;
     private centerX: number = 640;
     private centerY: number = 360;
-    private leftTargetX: number = 300;
+    private leftTargetX: number = 350;
 
     private bg!: Phaser.GameObjects.Rectangle;
     private cardSprite!: Phaser.GameObjects.Sprite;
@@ -58,7 +58,7 @@ function createScenes(Phaser: any) {
     }
 
     create() {
-      this.bg = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, 0x000000, 1);
+      this.bg = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, 0x000000, 0); // 투명도 0으로 변경
       this.bg.setDepth(0);
 
       this.time.delayedCall(800, () => {
@@ -143,9 +143,9 @@ function createScenes(Phaser: any) {
       if (!skills || skills.length === 0) return;
 
       const statYPositions = [
-        this.CARD_H / 2 - this.CARD_H * 0.245, // ≈ 127 (stat-1)
-        this.CARD_H / 2 - this.CARD_H * 0.145, // ≈ 177 (stat-2)
-        this.CARD_H / 2 - this.CARD_H * 0.040, // ≈ 230 (stat-3)
+        this.CARD_H / 2 - this.CARD_H * 0.27, // ≈ 127 (stat-1)
+        this.CARD_H / 2 - this.CARD_H * 0.16, // ≈ 177 (stat-2)
+        this.CARD_H / 2 - this.CARD_H * 0.06, // ≈ 230 (stat-3)
       ];
 
       skills.forEach((skill, i) => {
@@ -154,16 +154,13 @@ function createScenes(Phaser: any) {
           0,
           statYPositions[i],
           `${label}  ${skill.before}`,
-          {
-            fontFamily: "Arial, sans-serif",
-            fontSize: "17px",
-            fontStyle: "bold",
-            color: "#ffffff",
-            stroke: "#000000",
-            strokeThickness: 4,
-            backgroundColor: "#00000055",
-            padding: { left: 8, right: 8, top: 3, bottom: 3 },
-          }
+            {
+              fontFamily: "StardustS, Stardust, Arial",
+              fontSize: "30px",
+              color: "#ffffff",
+              stroke: "#000000",
+              strokeThickness: 3,
+            }
         ).setOrigin(0.5, 1).setAlpha(0).setDepth(12);
 
         this.cardContainer.add(txt);
@@ -424,6 +421,7 @@ export function EnhanceAnimationOverlay({ card, isSuccess, onShowResult, onCompl
         zIndex: 9999,
         pointerEvents: "auto",
         overflow: "hidden",
+        background: "transparent",
       }}
     />
   );

@@ -336,7 +336,7 @@ export default function EnhancePage() {
     <div className="cardlist-page-container enhance-page">
 
       {/* 상단 타이틀 */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%', visibility: enhanceResult ? 'hidden' : 'visible' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', width: '100%', visibility: (enhanceResult || isAnimating) ? 'hidden' : 'visible' }}>
         <NineSliceBox
           src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
@@ -349,7 +349,7 @@ export default function EnhancePage() {
       </div>
 
       {/* 메인 콘텐츠 패딩 래퍼 */}
-      <div className="cardlist-content-padding" style={{ visibility: enhanceResult ? 'hidden' : 'visible' }}>
+      <div className="cardlist-content-padding" style={{ visibility: (enhanceResult || isAnimating) ? 'hidden' : 'visible' }}>
 
         {/* ──── 좌측: 필터 + 카드 그리드 ──── */}
         <div className="cardlist-left-col">
