@@ -5,6 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 import { simulateSynthesis, getSynthesisProb, getSynthesisCost, getNextGrade, getRequiredCardCount } from "@/lib/synthesisLogic";
+import { SynthesisAnimationOverlay } from "./SynthesisAnimationOverlay";
 import { TutorialOverlay } from "@/components/TutorialOverlay";
 import "./synthesis.css";
 
@@ -113,7 +114,7 @@ function generateResultCard(grade: string): CardListItem {
 
 export default function SynthesisPage() {
   const { getAccessToken } = usePrivy();
-  const { accessToken, gold, increaseGold } = useGameStore();
+  const { accessToken, gold, increaseGold, setNavFaded } = useGameStore();
 
   // --- 카드 목록 상태 ---
   const [cards, setCards] = useState<CardListItem[]>([]);
@@ -127,9 +128,15 @@ export default function SynthesisPage() {
 
   // --- 합성 결과 상태 ---
   const [synthesisResult, setSynthesisResult] = useState<{ success: boolean; resultCard?: CardListItem; cost: number } | null>(null);
+  const [pendingResult, setPendingResult] = useState<{ success: boolean; resultCard?: CardListItem; cost: number } | null>(null);
 
   // --- 필터 상태 ---
   const [capacitySort, setCapacitySort] = useState<string>("ALL");
+
+  // --- 애니메이션 전용 상태 ---
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [animMaterials, setAnimMaterials] = useState<CardListItem[]>([]);
+  const [animResult, setAnimResult] = useState<CardListItem | null>(null);
 
   // --- 인증 토큰 ---
   const getAuthToken = useCallback(async () => {
@@ -247,21 +254,40 @@ export default function SynthesisPage() {
       return;
     }
 
+    // 애니메이션용 데이터 준비
+    const materials = selectedCards.map(id => cards.find(c => c.cardId === id)).filter(Boolean) as CardListItem[];
+    setAnimMaterials(materials);
+    
     increaseGold(-result.cost);
 
     if (result.success) {
       const newCard = generateResultCard(result.resultGrade);
-      // 재료 카드 제거 + 결과 카드 추가
-      setCards(prev => [...prev.filter(c => !selectedCards.includes(c.cardId)), newCard]);
-      setSelectedCards([]);
-      setSynthesisResult({ success: true, resultCard: newCard, cost: result.cost });
+      setAnimResult(newCard);
+      setPendingResult({ success: true, resultCard: newCard, cost: result.cost });
     } else {
-      // 실패: 재료 카드 소멸
-      setCards(prev => prev.filter(c => !selectedCards.includes(c.cardId)));
-      setSelectedCards([]);
-      setSynthesisResult({ success: false, cost: result.cost });
+      const failCard = generateResultCard(result.resultGrade);
+      setAnimResult(failCard);
+      setPendingResult({ success: false, resultCard: failCard, cost: result.cost });
     }
-  }, [selectedGrade, selectedCards, minSlots, gold, increaseGold]);
+
+    // 애니메이션 시작
+    setIsAnimating(true);
+  }, [selectedGrade, selectedCards, minSlots, gold, increaseGold, cards]);
+
+  // --- 애니메이션 종료 후 결과 반영 ---
+  const handleShowResult = useCallback(() => {
+    if (pendingResult) {
+      if (pendingResult.success && pendingResult.resultCard) {
+        setCards(prev => [...prev.filter(c => !selectedCards.includes(c.cardId)), pendingResult.resultCard!]);
+      } else {
+        // 실패 시에도 하위 등급의 카드가 지급됨 (실패 카드도 목록에 추가)
+        setCards(prev => [...prev.filter(c => !selectedCards.includes(c.cardId)), pendingResult.resultCard!]);
+      }
+      setSynthesisResult(pendingResult);
+      setPendingResult(null);
+      // setSelectedCards([])는 모달 창을 닫을 때 수행하여 UI 연속성을 유지합니다.
+    }
+  }, [pendingResult, selectedCards]);
 
   // --- 스크롤 관련 상태 ---
   const [scrollRatio, setScrollRatio] = useState(0);
@@ -367,285 +393,327 @@ export default function SynthesisPage() {
     setScrollRatio(newRatio);
   }, []);
 
+  const [isImmersed, setIsImmersed] = useState(false);
+
+  // ... (기존 코드 생략)
+
   return (
-    <div className="cardlist-page-container">
+    <div className={`cardlist-page-container ${isImmersed ? 'is-immersed' : ''}`}>
+      {/* Phaser 애니메이션 오버레이 */}
+      {isAnimating && (
+        <SynthesisAnimationOverlay
+          materialCards={animMaterials}
+          resultCard={animResult}
+          isSuccess={synthesisResult?.success || false}
+          onImmerse={() => {
+            setIsImmersed(true);
+            setNavFaded(true); // 몰입 페이즈 시 하단 네비게이션 바도 함께 숨김
+          }}
+          onShowResult={() => {
+            handleShowResult();
+            setNavFaded(false); // 모달창이 나타나는 시점(페이드 인)에 맞춰 네비게이션 바도 나타남
+            // 결과창 표시 시에도 몰입 유지 (배경 가리기)
+          }}
+          onComplete={() => setIsAnimating(false)}
+        />
+      )}
 
-      {/* 상단 타이틀 */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-        <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
-          slice={[200, 208, 200, 208]}
-          framePadding={14}
-          borderScale={0.4}
-          className="cardlist-page-title-box"
-        >
-          <h1 className="cardlist-page-title">카드 합성</h1>
-        </NineSliceBox>
-      </div>
+      {/* 배경 콘텐츠: 애니메이션이나 결과창 중에는 가독성을 위해 일부 숨김/투명화 가능 */}
+      <div style={{ visibility: (isAnimating && !isImmersed) ? 'visible' : (isAnimating || synthesisResult) ? 'hidden' : 'visible', width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
 
-      {/* 메인 콘텐츠 패딩 래퍼 */}
-      <div className="cardlist-content-padding">
-
-        {/* ──── 좌측: 필터 + 카드 그리드 ──── */}
-        <div className="cardlist-left-col">
-          {/* 스킬 필터 드롭다운 */}
-          <div className="cardlist-filters">
-            <div className="cardlist-select-wrapper">
-              <select
-                className="cardlist-select"
-                value={capacitySort}
-                onChange={(e) => setCapacitySort(e.target.value)}
-              >
-                {SKILL_FILTERS.map(filter => (
-                  <option key={filter} value={filter}>{filter}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* 카드 리스트 박스 */}
-          <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
-            <div
-              className="cardlist-grid-wrapper"
-              ref={wrapperRef}
-              onWheel={handleWheel}
-              style={{ flex: 1, overflow: 'hidden' }}
-              onPointerDown={(e) => {
-                if (maxScroll <= 0) return;
-                if (momentumAnimRef.current !== null) { cancelAnimationFrame(momentumAnimRef.current); momentumAnimRef.current = null; }
-                isSwipingRef.current = true;
-                swipeMovedRef.current = false;
-                swipeStartYRef.current = e.clientY;
-                swipeVelocityRef.current = 0;
-                swipeLastTimeRef.current = performance.now();
-              }}
-              onPointerMove={(e) => {
-                if (!isSwipingRef.current || maxScroll <= 0) return;
-                const now = performance.now();
-                const dt = Math.max(8, now - swipeLastTimeRef.current);
-                const gameScale = parseFloat(document.documentElement.style.getPropertyValue('--game-scale')) || 1;
-                const rawDelta = swipeStartYRef.current - e.clientY;
-                if (Math.abs(rawDelta) > 2) swipeMovedRef.current = true;
-                swipeVelocityRef.current = rawDelta * (16 / dt);
-                swipeStartYRef.current = e.clientY;
-                swipeLastTimeRef.current = now;
-                setScrollRatio(prev => Math.min(1, Math.max(0, prev + (rawDelta / gameScale) / maxScroll)));
-              }}
-              onPointerUp={() => {
-                if (!isSwipingRef.current) return;
-                isSwipingRef.current = false;
-                const capturedMax = maxScroll;
-                const gameScale = parseFloat(document.documentElement.style.getPropertyValue('--game-scale')) || 1;
-                let v = swipeVelocityRef.current / gameScale;
-                const animate = () => {
-                  v *= 0.90;
-                  if (Math.abs(v) < 0.3 || capturedMax <= 0) { momentumAnimRef.current = null; swipeMovedRef.current = false; return; }
-                  setScrollRatio(prev => Math.min(1, Math.max(0, prev + v / capturedMax)));
-                  momentumAnimRef.current = requestAnimationFrame(animate);
-                };
-                if (Math.abs(v) > 0.5) { momentumAnimRef.current = requestAnimationFrame(animate); } else { swipeMovedRef.current = false; }
-              }}
-              onPointerCancel={() => {
-                isSwipingRef.current = false;
-                swipeMovedRef.current = false;
-                if (momentumAnimRef.current !== null) { cancelAnimationFrame(momentumAnimRef.current); momentumAnimRef.current = null; }
-              }}
-              onClickCapture={(e) => { if (swipeMovedRef.current) { e.stopPropagation(); swipeMovedRef.current = false; } }}
-            >
-              <div className="cardlist-grid" ref={gridRef} style={{ transform: `translateY(-${scrollOffset}px)` }}>
-                {isInitialLoad ? (
-                  <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40, color: '#8a8ab0', fontFamily: "'StardustS', 'Stardust', sans-serif", fontSize: 16 }}>
-                    로딩 중...
-                  </div>
-                ) : sortedCards.length === 0 ? (
-                  <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40, color: '#8a8ab0', fontFamily: "'StardustS', 'Stardust', sans-serif", fontSize: 16 }}>
-                    카드가 없습니다
-                  </div>
-                ) : (
-                  sortedCards.map(card => {
-                    const isSelected = selectedCards.includes(card.cardId);
-                    const isDisabled = selectedGrade !== null && card.grade !== selectedGrade && !isSelected;
-                    return (
-                      <div
-                        key={card.cardId}
-                        className={`cardlist-card-item ${isSelected ? 'selected' : ''} ${isDisabled ? 'synthesis-disabled' : ''}`}
-                        data-grade={card.grade}
-                        onClick={() => !isDisabled && handleCardClick(card.cardId)}
-                      >
-                        <img src={card.imageUrl} alt={card.name} draggable={false} loading="lazy" decoding="async" />
-                        <span className="cardlist-card-stat stat-1">{displaySkillType(card.skill1.skillType)} {card.skill1.value}</span>
-                        <span className="cardlist-card-stat stat-2">{displaySkillType(card.skill2.skillType)} {card.skill2.value}</span>
-                        <span className="cardlist-card-stat stat-3">{displaySkillType(card.skill3.skillType)} {card.skill3.value}</span>
-                      </div>
-                    );
-                  })
-                )}
-                {isLoading && !isInitialLoad && (
-                  <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 20, color: '#8a8ab0', fontFamily: "'StardustS', 'Stardust', sans-serif", fontSize: 14 }}>
-                    더 불러오는 중...
-                  </div>
-                )}
-              </div>
-            </div>
+        {/* 상단 타이틀 */}
+        <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+          <NineSliceBox
+            src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+            slice={[200, 208, 200, 208]}
+            framePadding={14}
+            borderScale={0.4}
+            className="cardlist-page-title-box"
+          >
+            <h1 className="cardlist-page-title">카드 합성</h1>
           </NineSliceBox>
         </div>
 
-        {/* ──── 중앙: 스크롤바 ──── */}
-        <div className="cardlist-scrollbar-column">
-          <div ref={trackRef} className="scrollbar-track" onClick={handleTrackClick}>
-            <div className="scrollbar-thumb" style={{ top: getThumbTop() }} onPointerDown={handleThumbPointerDown} />
-          </div>
-        </div>
-
-        {/* ──── 우측: 합성 카드 배치 패널 (퀘스트 Phase2 스타일) ──── */}
-        <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questInf_000.webp`}
-          slice={[121, 248, 85, 248]}
-          framePadding={20}
-          borderScale={0.5}
-          className="synthesis-right-box"
-        >
-          {/* 재화 정보 표시 */}
-          <div className="enhance-currency-info-wrapper">
-            <div className="currency-info-container">
-              <div className="currency-info-blank">
-                <span className="tabular-nums">{gold.toLocaleString()}</span>
-                <span className="currency-unit">G</span>
+        {/* 메인 콘텐츠 패딩 래퍼 */}
+        <div className="cardlist-content-padding">
+          {/* ... (중략: 필터, 스크롤바, 카드그리드 등 기존 UI) ... */}
+          <div className="cardlist-left-col">
+            {/* 스킬 필터 드롭다운 */}
+            <div className="cardlist-filters">
+              <div className="cardlist-select-wrapper">
+                <select
+                  className="cardlist-select"
+                  value={capacitySort}
+                  onChange={(e) => setCapacitySort(e.target.value)}
+                >
+                  {SKILL_FILTERS.map(filter => (
+                    <option key={filter} value={filter}>{filter}</option>
+                  ))}
+                </select>
               </div>
-              <img src={`${ASSET_BASE}/assets/002/coin_002.webp`} alt="gold" className="currency-icon" />
             </div>
-          </div>
 
-          {!synthesisResult ? (
-            <>
-              {/* 합성 제목 + 카드 배치 현황판 */}
-              <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-drop-box">
-                <div className="synthesis-info-title">카드 합성</div>
-                <div className="synthesis-info-subtitle">
-                  카드 배치 : {selectedCards.length} / {selectedGrade === 'S' ? '2' : `${minSlots}~${maxSlots}`}장
-                  {selectedGrade && <span style={{ marginLeft: 8 }}>({selectedGrade} → {nextGrade})</span>}
-                </div>
-                <div className="synthesis-drop-cards">
-                  {(() => {
-                    const total = maxSlots;
-                    const cardWidth = total <= 3 ? 130 : total === 4 ? 110 : 95;
-                    const overlap = total <= 3 ? -20 : total === 4 ? -25 : -30;
-                    const fanAngle = total <= 3 ? 10 : total === 4 ? 8 : 6;
-                    const yMultiplier = total <= 3 ? 10 : total === 4 ? 8 : 6;
-                    return Array.from({ length: total }).map((_, index) => {
-                      const cardId = selectedCards[index];
-                      const card = cardId ? cards.find(c => c.cardId === cardId) : null;
-                      const angle = (index - (total - 1) / 2) * fanAngle;
-                      const yOffset = Math.abs(index - (total - 1) / 2) * yMultiplier;
-                      const style = {
-                        width: `${cardWidth}px`,
-                        zIndex: index,
-                        marginLeft: index > 0 ? `${overlap}px` : '0',
-                        transform: `rotate(${angle}deg) translateY(${yOffset}px)`,
-                      };
-                      if (!card) {
-                        return (
-                          <div key={`slot-${index}`} className="synthesis-fan-card synthesis-fan-placeholder" style={style}>
-                            <div className="synthesis-placeholder-inner">?</div>
-                          </div>
-                        );
-                      }
+            {/* 카드 리스트 박스 */}
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
+              <div
+                className="cardlist-grid-wrapper"
+                ref={wrapperRef}
+                onWheel={handleWheel}
+                style={{ flex: 1, overflow: 'hidden' }}
+                onPointerDown={(e) => {
+                  if (maxScroll <= 0) return;
+                  if (momentumAnimRef.current !== null) { cancelAnimationFrame(momentumAnimRef.current); momentumAnimRef.current = null; }
+                  isSwipingRef.current = true;
+                  swipeMovedRef.current = false;
+                  swipeStartYRef.current = e.clientY;
+                  swipeVelocityRef.current = 0;
+                  swipeLastTimeRef.current = performance.now();
+                }}
+                onPointerMove={(e) => {
+                  if (!isSwipingRef.current || maxScroll <= 0) return;
+                  const now = performance.now();
+                  const dt = Math.max(8, now - swipeLastTimeRef.current);
+                  const gameScale = parseFloat(document.documentElement.style.getPropertyValue('--game-scale')) || 1;
+                  const rawDelta = swipeStartYRef.current - e.clientY;
+                  if (Math.abs(rawDelta) > 2) swipeMovedRef.current = true;
+                  swipeVelocityRef.current = rawDelta * (16 / dt);
+                  swipeStartYRef.current = e.clientY;
+                  swipeLastTimeRef.current = now;
+                  setScrollRatio(prev => Math.min(1, Math.max(0, prev + (rawDelta / gameScale) / maxScroll)));
+                }}
+                onPointerUp={() => {
+                  if (!isSwipingRef.current) return;
+                  isSwipingRef.current = false;
+                  const capturedMax = maxScroll;
+                  const gameScale = parseFloat(document.documentElement.style.getPropertyValue('--game-scale')) || 1;
+                  let v = swipeVelocityRef.current / gameScale;
+                  const animate = () => {
+                    v *= 0.90;
+                    if (Math.abs(v) < 0.3 || capturedMax <= 0) { momentumAnimRef.current = null; swipeMovedRef.current = false; return; }
+                    setScrollRatio(prev => Math.min(1, Math.max(0, prev + v / capturedMax)));
+                    momentumAnimRef.current = requestAnimationFrame(animate);
+                  };
+                  if (Math.abs(v) > 0.5) { momentumAnimRef.current = requestAnimationFrame(animate); } else { swipeMovedRef.current = false; }
+                }}
+                onPointerCancel={() => {
+                  isSwipingRef.current = false;
+                  swipeMovedRef.current = false;
+                  if (momentumAnimRef.current !== null) { cancelAnimationFrame(momentumAnimRef.current); momentumAnimRef.current = null; }
+                }}
+                onClickCapture={(e) => { if (swipeMovedRef.current) { e.stopPropagation(); swipeMovedRef.current = false; } }}
+              >
+                <div className="cardlist-grid" ref={gridRef} style={{ transform: `translateY(-${scrollOffset}px)` }}>
+                  {isInitialLoad ? (
+                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40, color: '#8a8ab0', fontFamily: "'StardustS', 'Stardust', sans-serif", fontSize: 16 }}>
+                      로딩 중...
+                    </div>
+                  ) : sortedCards.length === 0 ? (
+                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40, color: '#8a8ab0', fontFamily: "'StardustS', 'Stardust', sans-serif", fontSize: 16 }}>
+                      카드가 없습니다
+                    </div>
+                  ) : (
+                    sortedCards.map(card => {
+                      const isSelected = selectedCards.includes(card.cardId);
+                      const isDisabled = selectedGrade !== null && card.grade !== selectedGrade && !isSelected;
                       return (
-                        <div key={card.cardId} className="synthesis-fan-card" style={style} onClick={() => handleCardClick(card.cardId)}>
-                          <img src={card.imageUrl} alt={card.name} draggable={false} />
-                          <span className="synthesis-fan-stat stat-1">{displaySkillType(card.skill1.skillType)} {card.skill1.value}</span>
-                          <span className="synthesis-fan-stat stat-2">{displaySkillType(card.skill2.skillType)} {card.skill2.value}</span>
-                          <span className="synthesis-fan-stat stat-3">{displaySkillType(card.skill3.skillType)} {card.skill3.value}</span>
+                        <div
+                          key={card.cardId}
+                          className={`cardlist-card-item ${isSelected ? 'selected' : ''} ${isDisabled ? 'synthesis-disabled' : ''}`}
+                          data-grade={card.grade}
+                          onClick={() => !isDisabled && handleCardClick(card.cardId)}
+                        >
+                          <img src={card.imageUrl} alt={card.name} draggable={false} loading="lazy" decoding="async" />
+                          <span className="cardlist-card-stat stat-1">{displaySkillType(card.skill1.skillType)} {card.skill1.value}</span>
+                          <span className="cardlist-card-stat stat-2">{displaySkillType(card.skill2.skillType)} {card.skill2.value}</span>
+                          <span className="cardlist-card-stat stat-3">{displaySkillType(card.skill3.skillType)} {card.skill3.value}</span>
                         </div>
                       );
-                    });
-                  })()}
-                </div>
-              </NineSliceBox>
-
-              {/* 합성 확률 박스 */}
-              <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-info-box synthesis-info-box-full">
-                <div className="synthesis-info-box-label">합성 확률 및 비용</div>
-                <div className="synthesis-info-box-text">
-                  {selectedGrade ? (
-                    <>
-                      <div>성공률 : {selectedCards.length >= minSlots ? `${synthesisProb}%` : '-'}</div>
-                      <div>비용 : {synthesisCost.toLocaleString()}G</div>
-                    </>
-                  ) : (
-                    <div style={{ color: '#8a8ab0' }}>카드를 선택해주세요</div>
+                    })
+                  )}
+                  {isLoading && !isInitialLoad && (
+                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 20, color: '#8a8ab0', fontFamily: "'StardustS', 'Stardust', sans-serif", fontSize: 14 }}>
+                      더 불러오는 중...
+                    </div>
                   )}
                 </div>
-              </NineSliceBox>
-
-              {/* 합성하기 / 초기화 버튼 */}
-              <div className="synthesis-action-buttons">
-                <NineSliceBox
-                  src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
-                  slice={[200, 208, 200, 208]}
-                  framePadding={14}
-                  borderScale={0.4}
-                  className="synthesis-btn-cancel"
-                  onClick={() => { setSelectedCards([]); setSynthesisResult(null); }}
-                >
-                  <span style={{ position: 'relative', zIndex: 2 }}>초기화</span>
-                </NineSliceBox>
-                <NineSliceBox
-                  src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
-                  slice={[200, 208, 200, 208]}
-                  framePadding={14}
-                  borderScale={0.4}
-                  className={`synthesis-btn-accept ${selectedCards.length < minSlots ? 'disabled' : ''}`}
-                  onClick={handleSynthesize}
-                >
-                  <span style={{ position: 'relative', zIndex: 2 }}>합성하기</span>
-                </NineSliceBox>
               </div>
-            </>
-          ) : (
-            /* === 합성 결과 화면 === */
-            <div className="synthesis-result-panel">
-              <div className="synthesis-result-title" style={{ color: synthesisResult.success ? '#2a6' : '#c44' }}>
-                합성 {synthesisResult.success ? '성공!' : '실패'}
-              </div>
+            </NineSliceBox>
+          </div>
 
-              {synthesisResult.success && synthesisResult.resultCard && (
-                <div className="synthesis-result-card-area">
-                  <div className="synthesis-result-card-wrapper">
-                    <img src={synthesisResult.resultCard.imageUrl} alt={synthesisResult.resultCard.name} draggable={false} />
-                    <span className="cardlist-card-stat stat-1">{displaySkillType(synthesisResult.resultCard.skill1.skillType)} {synthesisResult.resultCard.skill1.value}</span>
-                    <span className="cardlist-card-stat stat-2">{displaySkillType(synthesisResult.resultCard.skill2.skillType)} {synthesisResult.resultCard.skill2.value}</span>
-                    <span className="cardlist-card-stat stat-3">{displaySkillType(synthesisResult.resultCard.skill3.skillType)} {synthesisResult.resultCard.skill3.value}</span>
-                  </div>
-                  <div className="synthesis-result-card-name">
-                    {synthesisResult.resultCard.name} ({synthesisResult.resultCard.grade}등급)
-                  </div>
+          <div className="cardlist-scrollbar-column">
+            <div ref={trackRef} className="scrollbar-track" onClick={handleTrackClick}>
+              <div className="scrollbar-thumb" style={{ top: getThumbTop() }} onPointerDown={handleThumbPointerDown} />
+            </div>
+          </div>
+
+          <NineSliceBox
+            src={`${ASSET_BASE}/assets/008/questInf_000.webp`}
+            slice={[121, 248, 85, 248]}
+            framePadding={20}
+            borderScale={0.5}
+            className="synthesis-right-box"
+          >
+            <div className="enhance-currency-info-wrapper">
+              <div className="currency-info-container">
+                <div className="currency-info-blank">
+                  <span className="tabular-nums">{gold.toLocaleString()}</span>
+                  <span className="currency-unit">G</span>
                 </div>
-              )}
-
-              {!synthesisResult.success && (
-                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div className="synthesis-result-fail-text">재료 카드가 소멸되었습니다</div>
-                </div>
-              )}
-
-              <div className="synthesis-action-buttons">
-                <NineSliceBox
-                  src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
-                  slice={[200, 208, 200, 208]}
-                  framePadding={14}
-                  borderScale={0.4}
-                  className="synthesis-btn-accept"
-                  onClick={() => setSynthesisResult(null)}
-                >
-                  <span style={{ position: 'relative', zIndex: 2 }}>확인</span>
-                </NineSliceBox>
+                <img src={`${ASSET_BASE}/assets/002/coin_002.webp`} alt="gold" className="currency-icon" />
               </div>
             </div>
-          )}
-        </NineSliceBox>
 
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-drop-box">
+              <div className="synthesis-info-title">카드 합성</div>
+              <div className="synthesis-info-subtitle">
+                카드 배치 : {selectedCards.length} / {selectedGrade === 'S' ? '2' : `${minSlots}~${maxSlots}`}장
+                {selectedGrade && <span style={{ marginLeft: 8 }}>({selectedGrade} → {nextGrade})</span>}
+              </div>
+              <div className="synthesis-drop-cards">
+                {(() => {
+                  const total = maxSlots;
+                  const cardWidth = total <= 3 ? 130 : total === 4 ? 110 : 95;
+                  const overlap = total <= 3 ? -20 : total === 4 ? -25 : -30;
+                  const fanAngle = total <= 3 ? 10 : total === 4 ? 8 : 6;
+                  const yMultiplier = total <= 3 ? 10 : total === 4 ? 8 : 6;
+                  return Array.from({ length: total }).map((_, index) => {
+                    const cardId = selectedCards[index];
+                    const card = cardId ? cards.find(c => c.cardId === cardId) : null;
+                    const angle = (index - (total - 1) / 2) * fanAngle;
+                    const yOffset = Math.abs(index - (total - 1) / 2) * yMultiplier;
+                    const style = {
+                      width: `${cardWidth}px`,
+                      zIndex: index,
+                      marginLeft: index > 0 ? `${overlap}px` : '0',
+                      transform: `rotate(${angle}deg) translateY(${yOffset}px)`,
+                    };
+                    if (!card) {
+                      return (
+                        <div key={`slot-${index}`} className="synthesis-fan-card synthesis-fan-placeholder" style={style}>
+                          <div className="synthesis-placeholder-inner">?</div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={card.cardId} className="synthesis-fan-card" style={style} onClick={() => handleCardClick(card.cardId)}>
+                        <img src={card.imageUrl} alt={card.name} draggable={false} />
+                        <span className="synthesis-fan-stat stat-1">{displaySkillType(card.skill1.skillType)} {card.skill1.value}</span>
+                        <span className="synthesis-fan-stat stat-2">{displaySkillType(card.skill2.skillType)} {card.skill2.value}</span>
+                        <span className="synthesis-fan-stat stat-3">{displaySkillType(card.skill3.skillType)} {card.skill3.value}</span>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </NineSliceBox>
+
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-info-box synthesis-info-box-full">
+              <div className="synthesis-info-box-label">합성 확률 및 비용</div>
+              <div className="synthesis-info-box-text">
+                {selectedGrade ? (
+                  <>
+                    <div>성공률 : {selectedCards.length >= minSlots ? `${synthesisProb}%` : '-'}</div>
+                    <div>비용 : {synthesisCost.toLocaleString()}G</div>
+                  </>
+                ) : (
+                  <div style={{ color: '#8a8ab0' }}>카드를 선택해주세요</div>
+                )}
+              </div>
+            </NineSliceBox>
+
+            <div className="synthesis-action-buttons">
+              <NineSliceBox
+                src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+                slice={[200, 208, 200, 208]}
+                framePadding={14}
+                borderScale={0.4}
+                className="synthesis-btn-cancel"
+                onClick={() => { setSelectedCards([]); setSynthesisResult(null); }}
+              >
+                <span style={{ position: 'relative', zIndex: 2 }}>초기화</span>
+              </NineSliceBox>
+              <NineSliceBox
+                src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+                slice={[200, 208, 200, 208]}
+                framePadding={14}
+                borderScale={0.4}
+                className={`synthesis-btn-accept ${selectedCards.length < minSlots ? 'disabled' : ''}`}
+                onClick={handleSynthesize}
+              >
+                <span style={{ position: 'relative', zIndex: 2 }}>합성하기</span>
+              </NineSliceBox>
+            </div>
+          </NineSliceBox>
+        </div>
       </div>
+
+      {/* === 합성 결과 모달 (강화 시스템 스타일) === */}
+      {synthesisResult && (
+        <div className="enhance-result-modal-overlay">
+          <NineSliceBox
+            src={`${ASSET_BASE}/assets/008/questInf_001.webp`}
+            slice={[108, 260, 129, 340]}
+            framePadding={10}
+            borderScale={0.3}
+            className="enhance-result-modal-content"
+          >
+            <div className="enhance-modal-title" style={{ color: synthesisResult.success ? '#1a3a8a' : '#cc4444' }}>
+              합성 {synthesisResult.success ? '성공!' : '실패'}
+            </div>
+
+            <div className="enhance-modal-body">
+              {synthesisResult.resultCard ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', gap: 8, padding: '0 10px' }}>
+                  <div className="synthesis-result-card-name" style={{ fontSize: '28px', color: '#1a3a8a', fontFamily: "'Stardust', sans-serif", fontWeight: 'bold', textShadow: '1px 1px 0px rgba(0,0,0,0.1)' }}>
+                    {synthesisResult.resultCard.name}
+                  </div>
+                  <div style={{ fontSize: '20px', color: '#555', fontFamily: "'Stardust', sans-serif", marginBottom: '8px' }}>
+                    {synthesisResult.resultCard.grade}등급
+                  </div>
+                  {!synthesisResult.success && (
+                    <div style={{ color: '#cc4444', marginBottom: '8px', fontSize: '16px', fontFamily: "'Stardust', sans-serif", textAlign: 'center', lineHeight: 1.4 }}>
+                      합성 실패 보상으로 하위 등급의 카드가 지급되었습니다.
+                    </div>
+                  )}
+                  <div className="enhance-modal-stats-container" style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '16px', width: '100%', boxSizing: 'border-box' }}>
+                    <div className="enhance-stat-item" style={{ flexDirection: 'row', justifyContent: 'space-between', padding: '0 20px', margin: 0 }}>
+                      <span className="stat-name" style={{ fontSize: '20px' }}>{displaySkillType(synthesisResult.resultCard.skill1.skillType)}</span>
+                      <span className="stat-new" style={{ fontSize: '22px', color: '#111' }}>{synthesisResult.resultCard.skill1.value}</span>
+                    </div>
+                    <div className="enhance-stat-item" style={{ flexDirection: 'row', justifyContent: 'space-between', padding: '0 20px', margin: 0 }}>
+                      <span className="stat-name" style={{ fontSize: '20px' }}>{displaySkillType(synthesisResult.resultCard.skill2.skillType)}</span>
+                      <span className="stat-new" style={{ fontSize: '22px', color: '#111' }}>{synthesisResult.resultCard.skill2.value}</span>
+                    </div>
+                    <div className="enhance-stat-item" style={{ flexDirection: 'row', justifyContent: 'space-between', padding: '0 20px', margin: 0 }}>
+                      <span className="stat-name" style={{ fontSize: '20px' }}>{displaySkillType(synthesisResult.resultCard.skill3.skillType)}</span>
+                      <span className="stat-new" style={{ fontSize: '22px', color: '#111' }}>{synthesisResult.resultCard.skill3.value}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="enhance-modal-fail-msg">
+                  <span className="fail-icon">❌</span>
+                  <p>합성에 실패하여 재료 카드가 모두 소멸되었습니다.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="enhance-modal-actions">
+              <button
+                className="enhance-modal-btn primary"
+                onClick={() => {
+                  setSynthesisResult(null);
+                  setSelectedCards([]);
+                  setIsAnimating(false);
+                  setIsImmersed(false); // 모달창을 닫을 때 몰입 종료
+                }}
+              >
+                확인
+              </button>
+            </div>
+          </NineSliceBox>
+        </div>
+      )}
 
       <TutorialOverlay forStep={6} />
     </div>

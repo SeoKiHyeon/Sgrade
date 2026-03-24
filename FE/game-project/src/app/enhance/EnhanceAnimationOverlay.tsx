@@ -23,8 +23,14 @@ interface Props {
   onComplete: () => void;
 }
 
-function createScenes(Phaser: any) {
-  class EnhanceScene extends Phaser.Scene {
+// --- Phaser 씬 정의 (컴포넌트 외부) ---
+let EnhanceSceneClass: any = null;
+let BootSceneClass: any = null;
+
+function getScenes(Phaser: any) {
+  if (EnhanceSceneClass && BootSceneClass) return [BootSceneClass, EnhanceSceneClass];
+
+  EnhanceSceneClass = class extends Phaser.Scene {
     private cardData!: EnhanceAnimationCard;
     private isSuccess!: boolean;
     private onShowResultRef!: { current: () => void };
@@ -46,23 +52,27 @@ function createScenes(Phaser: any) {
       super({ key: 'EnhanceScene' });
     }
 
-    init(data: any) {
+    init(data: any = {}) {
       this.cardData = data.cardData;
       this.isSuccess = data.isSuccess;
       this.onShowResultRef = data.onShowResultRef;
       this.onCompleteRef = data.onCompleteRef;
+      this.statTexts = [];
     }
 
     preload() {
-      this.load.image("enhance_card", this.cardData.imageUrl);
+      if (this.cardData?.imageUrl) {
+        this.load.image("enhance_card", this.cardData.imageUrl);
+      }
     }
 
     create() {
-      this.bg = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, 0x000000, 0); // 투명도 0으로 변경
+      if (!this.cardData) return;
+
+      this.bg = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, 0x000000, 0); 
       this.bg.setDepth(0);
 
       this.time.delayedCall(800, () => {
-        // ── 카드 등장 ──
         this.cardSprite = this.add.sprite(0, 0, "enhance_card");
         this.cardSprite.setDisplaySize(this.CARD_W, this.CARD_H);
 
@@ -88,7 +98,7 @@ function createScenes(Phaser: any) {
         this.tweens.add({ targets: titleText, alpha: 1, duration: 400 });
 
         this.time.delayedCall(1800, () => {
-          this.tweens.add({ targets: titleText, alpha: 0, duration: 300, onComplete: () => titleText.destroy() });
+          this.tweens.add({ targets: titleText, alpha: 0, duration: 300, onComplete: () => { if (titleText.scene) titleText.destroy(); } });
           if (this.isSuccess) this.playSuccessAnimation();
           else this.playFailureAnimation();
         });
@@ -96,12 +106,13 @@ function createScenes(Phaser: any) {
     }
 
     private startPulseAndEnergy() {
-      // ── 파티클: 에너지 집결 ──
-      const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(0xffffff, 1);
-      g.fillCircle(4, 4, 4);
-      g.generateTexture("energy_dot", 8, 8);
-      g.destroy();
+      if (!this.textures.exists("energy_dot")) {
+        const g = this.make.graphics({ x: 0, y: 0 });
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(4, 4, 4);
+        g.generateTexture("energy_dot", 8, 8);
+        g.destroy();
+      }
 
       const emitter = this.add.particles(this.centerX, this.centerY, "energy_dot", {
         speed: { min: -80, max: -350 },
@@ -118,8 +129,6 @@ function createScenes(Phaser: any) {
         } as any,
       }).setDepth(4);
 
-      // ── 펄스: 원본 대비 최소 5px/side 축소(≈0.97)에서 1.04 사이로만 진동 ──
-      // scale 0.97 = (333-10)/333 ≈ 원본보다 상하좌우 5px씩 작은 크기
       this.cardContainer.setScale(0.97);
       this.tweens.add({
         targets: this.cardContainer,
@@ -128,24 +137,20 @@ function createScenes(Phaser: any) {
         yoyo: true,
         repeat: 2,
         ease: "Sine.easeInOut",
-        onComplete: () => { this.cardContainer.setScale(1); },
+        onComplete: () => { if (this.cardContainer && this.cardContainer.scene) this.cardContainer.setScale(1); },
       });
 
-      this.time.delayedCall(1500, () => emitter.stop());
+      this.time.delayedCall(1500, () => { if (emitter && emitter.scene) emitter.stop(); });
     }
 
-    // ── 카드 능력치 텍스트 표시 (카드 이미지 내 stat 영역에 오버레이) ──
-    // CSS .cardlist-big-card-stat: bottom 24.5% / 14.5% / 4% 와 동일 위치
-    // 카드 로컬 좌표: 중심=(0,0), 상단=-CARD_H/2, 하단=+CARD_H/2
-    // bottom X% → local y(bottom edge) = CARD_H/2 - CARD_H*X
     private showStatTexts() {
       const skills = this.cardData.skills;
-      if (!skills || skills.length === 0) return;
+      if (!skills || skills.length === 0 || !this.cardContainer) return;
 
       const statYPositions = [
-        this.CARD_H / 2 - this.CARD_H * 0.27, // ≈ 127 (stat-1)
-        this.CARD_H / 2 - this.CARD_H * 0.16, // ≈ 177 (stat-2)
-        this.CARD_H / 2 - this.CARD_H * 0.06, // ≈ 230 (stat-3)
+        this.CARD_H / 2 - this.CARD_H * 0.27,
+        this.CARD_H / 2 - this.CARD_H * 0.16,
+        this.CARD_H / 2 - this.CARD_H * 0.06,
       ];
 
       skills.forEach((skill, i) => {
@@ -169,12 +174,11 @@ function createScenes(Phaser: any) {
       });
     }
 
-    // ── 성공 시 능력치 텍스트 갱신 ──
     private updateStatTextsForSuccess() {
       const skills = this.cardData.skills;
       this.statTexts.forEach((txt, i) => {
         const skill = skills[i];
-        if (!skill) return;
+        if (!skill || !txt.scene) return;
         const label = skill.type.toUpperCase() === 'DEVOPS' ? 'DEV' : skill.type.toUpperCase();
         const diff = skill.after - skill.before;
         if (diff > 0) {
@@ -185,9 +189,6 @@ function createScenes(Phaser: any) {
       });
     }
 
-    // ══════════════════════════════════════════
-    //  성공 애니메이션
-    // ══════════════════════════════════════════
     private playSuccessAnimation() {
       const grade = this.cardData.grade;
       const flashColor =
@@ -196,23 +197,17 @@ function createScenes(Phaser: any) {
         grade === 'B' ? 0xc0c0c0 :
         0x00ffaa;
 
-      // 1. 전면 플래시
       const flash = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, flashColor, 0.9).setDepth(100);
-      this.tweens.add({ targets: flash, alpha: 0, duration: 900, ease: "Expo.easeOut", onComplete: () => flash.destroy() });
+      this.tweens.add({ targets: flash, alpha: 0, duration: 900, ease: "Expo.easeOut", onComplete: () => { if (flash.scene) flash.destroy(); } });
 
-      // 능력치 텍스트 갱신 (플래시 직후)
       this.time.delayedCall(150, () => this.updateStatTextsForSuccess());
-
-      // 2. 카메라 흔들림
       this.cameras.main.shake(400, 0.022);
 
-      // 3. 카드 팝 (커졌다 돌아옴)
       this.tweens.add({
         targets: this.cardContainer, scale: 1.18, duration: 280, ease: "Back.easeOut",
-        onComplete: () => this.tweens.add({ targets: this.cardContainer, scale: 1.0, duration: 250, ease: "Sine.easeIn" }),
+        onComplete: () => { if (this.cardContainer && this.cardContainer.scene) this.tweens.add({ targets: this.cardContainer, scale: 1.0, duration: 250, ease: "Sine.easeIn" }); },
       });
 
-      // 4. SUCCESS 텍스트 (팡 등장 후 페이드아웃)
       const txt = this.add.text(this.centerX, this.centerY - 80, "SUCCESS!", {
         fontFamily: "'StardustS', 'Stardust', Arial, sans-serif",
         fontSize: "90px", fontStyle: "bold",
@@ -222,25 +217,25 @@ function createScenes(Phaser: any) {
       this.tweens.add({ targets: txt, scale: 1.1, alpha: 1, duration: 350, ease: "Back.easeOut",
         onComplete: () => {
           this.time.delayedCall(500, () => {
-            this.tweens.add({ targets: txt, alpha: 0, duration: 300, onComplete: () => txt.destroy() });
+            if (txt.scene) this.tweens.add({ targets: txt, alpha: 0, duration: 300, onComplete: () => { if (txt.scene) txt.destroy(); } });
           });
         }
       });
 
-      // 5. 골드 파티클 버스트
-      const gp = this.make.graphics({ x: 0, y: 0 });
-      gp.fillStyle(0xffd700, 1);
-      // fillStar 없음 — fillPoints로 5각 별 직접 생성
-      const cx = 8, cy = 8, outerR = 7, innerR = 3;
-      const starPts: { x: number; y: number }[] = [];
-      for (let i = 0; i < 10; i++) {
-        const angle = (i * Math.PI) / 5 - Math.PI / 2;
-        const r = i % 2 === 0 ? outerR : innerR;
-        starPts.push({ x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) });
+      if (!this.textures.exists("star_dot")) {
+        const gp = this.make.graphics({ x: 0, y: 0 });
+        gp.fillStyle(0xffd700, 1);
+        const cx = 8, cy = 8, outerR = 7, innerR = 3;
+        const starPts: { x: number; y: number }[] = [];
+        for (let i = 0; i < 10; i++) {
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          const r = i % 2 === 0 ? outerR : innerR;
+          starPts.push({ x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) });
+        }
+        gp.fillPoints(starPts, true);
+        gp.generateTexture("star_dot", 16, 16);
+        gp.destroy();
       }
-      gp.fillPoints(starPts, true);
-      gp.generateTexture("star_dot", 16, 16);
-      gp.destroy();
 
       const burst = this.add.particles(this.centerX, this.centerY, "star_dot", {
         speed: { min: 120, max: 380 },
@@ -253,44 +248,35 @@ function createScenes(Phaser: any) {
         gravityY: 80,
       }).setDepth(20);
 
-      this.time.delayedCall(100, () => { burst.explode(28, this.centerX, this.centerY); });
-      this.time.delayedCall(900, () => burst.destroy());
+      this.time.delayedCall(100, () => { if (burst.scene) burst.explode(28, this.centerX, this.centerY); });
+      this.time.delayedCall(900, () => { if (burst.scene) burst.destroy(); });
 
-      // 6. 카드 글로우 (등급별 색)
       if (grade === 'S' || grade === 'A') {
         const glowColor = grade === 'S' ? 0x00e5ff : 0xffd700;
         const glow = this.add.rectangle(this.centerX, this.centerY, this.CARD_W + 20, this.CARD_H + 20, glowColor, 0.25).setDepth(4);
-        this.tweens.add({ targets: glow, alpha: 0.5, duration: 400, yoyo: true, repeat: 2, onComplete: () => glow.destroy() });
+        this.tweens.add({ targets: glow, alpha: 0.5, duration: 400, yoyo: true, repeat: 2, onComplete: () => { if (glow.scene) glow.destroy(); } });
       }
 
       this.time.delayedCall(1300, () => this.slideLeftAndShowResult());
     }
 
-    // ══════════════════════════════════════════
-    //  실패 애니메이션
-    // ══════════════════════════════════════════
     private playFailureAnimation() {
-      // 능력치 텍스트 회색 처리 (변화 없음 강조)
       this.time.delayedCall(200, () => {
-        this.statTexts.forEach(txt => { txt.setColor('#888888'); txt.setStroke('#000000', 4); });
+        this.statTexts.forEach(txt => { if (txt.scene) { txt.setColor('#888888'); txt.setStroke('#000000', 4); } });
       });
 
-      // 1. 어두운 빨간 플래시
       const flash = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, 0xcc0000, 0.55).setDepth(100);
-      this.tweens.add({ targets: flash, alpha: 0, duration: 700, ease: "Quad.easeOut", onComplete: () => flash.destroy() });
+      this.tweens.add({ targets: flash, alpha: 0, duration: 700, ease: "Quad.easeOut", onComplete: () => { if (flash.scene) flash.destroy(); } });
 
-      // 2. 카메라 흔들림 (더 강하게)
       this.cameras.main.shake(500, 0.028);
 
-      // 3. 카드 회색 + 살짝 축소 (낙심 효과)
-      this.cardSprite.setTint(0x777777);
+      if (this.cardSprite) this.cardSprite.setTint(0x777777);
       this.tweens.add({ targets: this.cardContainer, scale: 0.92, duration: 250, ease: "Quad.easeOut",
         onComplete: () => {
-          this.tweens.add({ targets: this.cardContainer, scale: 1.0, duration: 300, ease: "Bounce.easeOut" });
+          if (this.cardContainer && this.cardContainer.scene) this.tweens.add({ targets: this.cardContainer, scale: 1.0, duration: 300, ease: "Bounce.easeOut" });
         }
       });
 
-      // 4. FAILED 텍스트: 위에서 무겁게 낙하
       const txt = this.add.text(this.centerX, this.centerY - 200, "FAILED", {
         fontFamily: "'StardustS', 'Stardust', Arial, sans-serif",
         fontSize: "90px", fontStyle: "bold",
@@ -300,21 +286,21 @@ function createScenes(Phaser: any) {
       this.tweens.add({ targets: txt, y: this.centerY - 60, alpha: 1, duration: 400, ease: "Bounce.easeOut",
         onComplete: () => {
           this.time.delayedCall(450, () => {
-            this.tweens.add({ targets: txt, alpha: 0, duration: 300, onComplete: () => txt.destroy() });
+            if (txt.scene) this.tweens.add({ targets: txt, alpha: 0, duration: 300, onComplete: () => { if (txt.scene) txt.destroy(); } });
           });
         }
       });
 
-      // 5. 화면 가장자리 어두운 비네트
       const vignette = this.add.rectangle(this.centerX, this.centerY, this.W, this.H, 0x000000, 0).setDepth(3);
       this.tweens.add({ targets: vignette, alpha: 0.3, duration: 400, yoyo: true, hold: 200 });
 
-      // 6. 검은 파티클 (산산조각 느낌)
-      const sp = this.make.graphics({ x: 0, y: 0 });
-      sp.fillStyle(0x333333, 1);
-      sp.fillRect(0, 0, 6, 6);
-      sp.generateTexture("shard", 6, 6);
-      sp.destroy();
+      if (!this.textures.exists("shard")) {
+        const sp = this.make.graphics({ x: 0, y: 0 });
+        sp.fillStyle(0x333333, 1);
+        sp.fillRect(0, 0, 6, 6);
+        sp.generateTexture("shard", 6, 6);
+        sp.destroy();
+      }
 
       const shards = this.add.particles(this.centerX, this.centerY, "shard", {
         speed: { min: 60, max: 180 },
@@ -325,16 +311,16 @@ function createScenes(Phaser: any) {
         gravityY: 200,
         tint: [0x444444, 0x888888],
       }).setDepth(20);
-      this.time.delayedCall(50, () => { shards.explode(16, this.centerX, this.centerY); });
-      this.time.delayedCall(700, () => shards.destroy());
+      this.time.delayedCall(50, () => { if (shards.scene) shards.explode(16, this.centerX, this.centerY); });
+      this.time.delayedCall(700, () => { if (shards.scene) shards.destroy(); });
 
       this.time.delayedCall(1300, () => this.slideLeftAndShowResult());
     }
 
     private slideLeftAndShowResult() {
-      // 즉시 콜백: React가 페이지 콘텐츠를 visibility:hidden 처리하여
-      // bg 페이드 중 강화 페이지가 노출되는 깜빡임 방지
-      this.onShowResultRef.current();
+      if (this.onShowResultRef.current) {
+        this.onShowResultRef.current();
+      }
 
       this.tweens.add({
         targets: this.bg,
@@ -350,20 +336,27 @@ function createScenes(Phaser: any) {
         ease: "Cubic.easeInOut",
       });
     }
-  }
+  };
 
-  class BootScene extends Phaser.Scene {
+  BootSceneClass = class extends Phaser.Scene {
     constructor() { super({ key: 'BootScene' }); }
     create(data: any) {
-      this.scene.add("EnhanceScene", EnhanceScene, true, data);
+      if (!this.scene.get('EnhanceScene')) {
+        this.scene.add("EnhanceScene", EnhanceSceneClass, true, data);
+      } else {
+        this.scene.start('EnhanceScene', data);
+      }
     }
-  }
+  };
 
-  return [BootScene, EnhanceScene];
+  return [BootSceneClass, EnhanceSceneClass];
 }
 
 export function EnhanceAnimationOverlay({ card, isSuccess, onShowResult, onComplete }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<any>(null);
+  const initializingRef = useRef<boolean>(false);
+  
   const onShowResultRef = useRef(onShowResult);
   onShowResultRef.current = onShowResult;
   const onCompleteRef = useRef(onComplete);
@@ -372,44 +365,94 @@ export function EnhanceAnimationOverlay({ card, isSuccess, onShowResult, onCompl
   useEffect(() => {
     if (!containerRef.current) return;
     const el = containerRef.current;
-    let game: any = null;
-    let mounted = true;
+    let isMounted = true;
+
+    // --- 동기식 사전 클린업 ---
+    // 비동기 블록에 진입하기 전에 즉시 기존 내용을 비웁니다.
+    if (gameRef.current) {
+      try {
+        gameRef.current.destroy(true);
+      } catch (e) {
+        console.warn("Pre-cleanup destroy error:", e);
+      }
+      gameRef.current = null;
+    }
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+
+    // 이미 초기화 중이라면 중복 실행 방지
+    if (initializingRef.current) return;
+    initializingRef.current = true;
 
     (async () => {
-      const Phaser = (await import("phaser")).default;
-      if (!mounted || !el) return;
+      try {
+        const PhaserModule = await import("phaser");
+        const Phaser = PhaserModule.default;
+        
+        // 비동기 작업 후 상태 재확인
+        if (!isMounted || !el) {
+          initializingRef.current = false;
+          return;
+        }
 
-      const [BootScene] = createScenes(Phaser);
+        const [BootScene] = getScenes(Phaser);
 
-      game = new Phaser.Game({
-        type: Phaser.CANVAS,
-        width: 1280,
-        height: 720,
-        transparent: true,
-        parent: el,
-        backgroundColor: '#00000000',
-        banner: false,
-        audio: { noAudio: true },
-        scene: [BootScene],
-        render: { pixelArt: true },
-      });
+        const game = new Phaser.Game({
+          type: Phaser.AUTO,
+          width: 1280,
+          height: 720,
+          transparent: true,
+          parent: el,
+          backgroundColor: '#00000000',
+          banner: false,
+          audio: { noAudio: true },
+          scene: [],
+          render: { pixelArt: true, antialias: false },
+        });
+        
+        gameRef.current = game;
 
-      game.scene.start('BootScene', {
-        cardData: card,
-        isSuccess,
-        onShowResultRef,
-        onCompleteRef,
-      });
+        const startScene = () => {
+          if (!isMounted || !game.scene) return;
+          // 안전을 위해 기존 씬이 있다면 먼저 제거 시도
+          if (game.scene.getScene('BootScene')) {
+            game.scene.remove('BootScene');
+          }
+          game.scene.add('BootScene', BootScene, true, {
+            cardData: card,
+            isSuccess,
+            onShowResultRef,
+            onCompleteRef,
+          });
+        };
+
+        if (game.isBooted) {
+          startScene();
+        } else {
+          game.events.once('ready', startScene);
+        }
+      } catch (err) {
+        console.error("Phaser initialization failed:", err);
+      } finally {
+        initializingRef.current = false;
+      }
     })();
 
     return () => {
-      mounted = false;
-      if (game) {
-        try { game.destroy(true); } catch (e) { console.error("Phaser destroy error:", e); }
+      isMounted = false;
+      initializingRef.current = false;
+      if (gameRef.current) {
+        try {
+          gameRef.current.destroy(true);
+          gameRef.current = null;
+        } catch (e) {
+          console.error("Phaser destroy error:", e);
+        }
       }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card.cardId, card.imageUrl, isSuccess]);
+  }, [card.cardId, card.imageUrl]);
 
   return (
     <div

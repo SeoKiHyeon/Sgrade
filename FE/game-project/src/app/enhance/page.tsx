@@ -124,7 +124,7 @@ export default function EnhancePage() {
   // --- 선택 / 상세 상태 ---
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<CardDetailData | null>(null);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  // const [isDetailLoading, setIsDetailLoading] = useState(false);
 
   // --- 필터 상태 ---
   const [capacitySort, setCapacitySort] = useState<string>("ALL");
@@ -227,6 +227,21 @@ export default function EnhancePage() {
   const displaySkill1 = selectedListCard ? selectedListCard.skill1.value + (currentEnhancement?.addedStats.skill1 || 0) : 0;
   const displaySkill2 = selectedListCard ? selectedListCard.skill2.value + (currentEnhancement?.addedStats.skill2 || 0) : 0;
   const displaySkill3 = selectedListCard ? selectedListCard.skill3.value + (currentEnhancement?.addedStats.skill3 || 0) : 0;
+
+  // --- 강화 애니메이션 오버레이에 전달할 카드 데이터 최적화 ---
+  const enhanceAnimationCard = useMemo(() => {
+    if (!selectedListCard || !pendingResult) return null;
+    return {
+      cardId: selectedListCard.cardId,
+      grade: selectedListCard.grade,
+      imageUrl: selectedListCard.imageUrl,
+      skills: [
+        { type: selectedListCard.skill1.skillType, before: pendingResult.previousStats.skill1, after: pendingResult.previousStats.skill1 + (pendingResult.statsAdded?.skill1 ?? 0) },
+        { type: selectedListCard.skill2.skillType, before: pendingResult.previousStats.skill2, after: pendingResult.previousStats.skill2 + (pendingResult.statsAdded?.skill2 ?? 0) },
+        { type: selectedListCard.skill3.skillType, before: pendingResult.previousStats.skill3, after: pendingResult.previousStats.skill3 + (pendingResult.statsAdded?.skill3 ?? 0) },
+      ],
+    };
+  }, [selectedListCard, pendingResult]);
 
   // --- 스크롤 관련 상태 ---
   const [scrollRatio, setScrollRatio] = useState(0);
@@ -569,20 +584,11 @@ export default function EnhancePage() {
       </div>
 
       {/* --- 강화 애니메이션 오버레이 (Phaser) --- */}
-      {isAnimating && pendingResult && selectedListCard && (
+      {isAnimating && enhanceAnimationCard && (
         <EnhanceAnimationOverlay
-          key={`${selectedListCard.cardId}-${renderKey}`} // key 변경으로 리마운트 강제
-          card={{
-            cardId: selectedListCard.cardId,
-            grade: selectedListCard.grade,
-            imageUrl: selectedListCard.imageUrl,
-            skills: [
-              { type: selectedListCard.skill1.skillType, before: pendingResult.previousStats.skill1, after: pendingResult.previousStats.skill1 + (pendingResult.statsAdded?.skill1 ?? 0) },
-              { type: selectedListCard.skill2.skillType, before: pendingResult.previousStats.skill2, after: pendingResult.previousStats.skill2 + (pendingResult.statsAdded?.skill2 ?? 0) },
-              { type: selectedListCard.skill3.skillType, before: pendingResult.previousStats.skill3, after: pendingResult.previousStats.skill3 + (pendingResult.statsAdded?.skill3 ?? 0) },
-            ],
-          }}
-          isSuccess={pendingResult.success}
+          key={`${selectedListCard?.cardId}-${renderKey}`} // key 변경으로 리마운트 강제
+          card={enhanceAnimationCard}
+          isSuccess={pendingResult?.success ?? false}
           onShowResult={() => {
             // 애니메이션 종료 시점에 실제 상태 반영 & 결과 모달 표출
             let newLevel = displayEnhanceLevel;
@@ -597,14 +603,16 @@ export default function EnhancePage() {
             }
 
             setNavFaded(false); // 결과 모달 표출 시 NavBar 복원
-            setLocalEnhancements(prev => ({
-              ...prev,
-              [selectedListCard.cardId]: {
-                enhanceLevel: newLevel,
-                enhanceTries: displayEnhanceTries + 1,
-                addedStats: newAddedStats,
-              }
-            }));
+            if (selectedListCard && pendingResult) {
+              setLocalEnhancements(prev => ({
+                ...prev,
+                [selectedListCard.cardId]: {
+                  enhanceLevel: newLevel,
+                  enhanceTries: displayEnhanceTries + 1,
+                  addedStats: newAddedStats,
+                }
+              }));
+            }
 
             setEnhanceResult(pendingResult);
           }}

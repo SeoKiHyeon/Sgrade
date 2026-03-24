@@ -43,7 +43,7 @@
 .cardlist-page-title {
   text-align: center;
   color: #fff;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 34px;
   letter-spacing: 2px;
@@ -61,6 +61,14 @@
   gap: 0;
   min-height: 0;
   box-sizing: border-box;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.cardlist-page-container.is-immersed .cardlist-content-padding,
+.cardlist-page-container.is-immersed .cardlist-page-title-box {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.95);
 }
 
 /* ============================
@@ -95,7 +103,7 @@
   background-color: #e0e0e0;
   border: 2px solid #555;
   border-radius: 4px;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-size: 13px;
   font-weight: 800;
   color: #111;
@@ -126,7 +134,7 @@
   background-color: #e0e0e0;
   border: 2px solid #555;
   border-radius: 4px;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-size: 10px;
   font-weight: 800;
   color: #111;
@@ -217,13 +225,15 @@
   left: 8%;
   right: 8%;
   text-align: center;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 16px;
   color: #fff;
   text-shadow: 1px 1px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000;
   z-index: 2;
   pointer-events: none;
+  background: transparent;
+  border: none;
 }
 
 .cardlist-card-stat.stat-1 { bottom: 26%; }
@@ -405,7 +415,7 @@
   padding-left: 0.5cqw;
   background-image: url('/assets/002/upperBlank_002.webp');
   background-size: 100% 100%;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 1.4cqw; /* 글자 크기 키움 */
   color: #111;
@@ -445,7 +455,7 @@
 }
 
 .synthesis-info-title {
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 24px;
   color: #2a2a40;
@@ -488,7 +498,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-size: 32px;
   font-weight: 800;
   color: rgba(255, 255, 255, 0.25);
@@ -517,7 +527,7 @@
   left: 6%;
   right: 6%;
   text-align: center;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 10px;
   color: #fff;
@@ -525,6 +535,8 @@
   z-index: 2;
   pointer-events: none;
   white-space: nowrap;
+  background: transparent;
+  border: none;
 }
 
 .synthesis-fan-stat.stat-1 { bottom: 25%; }
@@ -555,7 +567,7 @@
 }
 
 .synthesis-info-box-label {
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 18px;
   color: #2a2a40;
@@ -590,7 +602,7 @@
   flex: 1;
   display: flex;
   cursor: pointer;
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 26px;
   color: #2a2a40;
@@ -622,73 +634,163 @@
 }
 
 /* ============================
-   합성 결과 화면
+   합성 결과 모달 (강화 시스템 연동)
    ============================ */
-.synthesis-result-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  gap: 16px;
-  animation: synthResultIn 0.4s ease-out forwards;
-}
 
-.synthesis-result-title {
-  font-family: 'StardustS', 'Stardust', sans-serif;
-  font-weight: 800;
-  font-size: 30px;
-  text-align: center;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.synthesis-result-card-area {
-  flex: 1;
+.enhance-result-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: transparent;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding-left: 48%; /* 우측 공간 확보 */
+  padding-right: 7%;
+  padding-bottom: 80px; /* 네비게이션 바 등을 고려한 중앙 위치 */
+  z-index: 10000;
+  animation: fadeIn 0.7s ease-in-out forwards;
+  box-sizing: border-box;
+}
+
+.enhance-result-modal-content {
+  width: 480px;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  position: relative;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.enhance-modal-title {
+  font-family: 'Stardust', sans-serif;
+  font-weight: 800;
+  font-size: 32px;
+  text-align: center;
+  margin-bottom: 20px;
+  text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
+}
+
+.enhance-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 합성 결과 성공 카드 영역 */
+.synthesis-result-card-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
-  min-height: 0;
 }
 
 .synthesis-result-card-wrapper {
   position: relative;
-  max-width: 160px;
-  animation: synthCardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  width: 180px;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));
+  animation: cardPopIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 .synthesis-result-card-wrapper img {
   width: 100%;
   height: auto;
   display: block;
-  image-rendering: pixelated;
-  filter: drop-shadow(4px 4px 8px rgba(0, 0, 0, 0.6));
 }
 
 .synthesis-result-card-name {
-  font-family: 'StardustS', 'Stardust', sans-serif;
-  font-weight: 800;
-  font-size: 20px;
-  color: #2a2a40;
-  text-align: center;
-}
-
-.synthesis-result-fail-text {
-  font-family: 'StardustS', 'Stardust', sans-serif;
+  font-family: 'Stardust', sans-serif;
   font-weight: 800;
   font-size: 22px;
-  color: #cc4444;
+  color: #111;
   text-align: center;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-@keyframes synthResultIn {
-  from { opacity: 0; transform: translateY(15px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* 실패 시 문구 */
+.enhance-modal-fail-msg {
+  text-align: center;
+  padding: 40px 0;
+}
+
+.fail-icon {
+  font-size: 60px;
+  margin-bottom: 20px;
+  display: block;
+}
+
+.enhance-modal-fail-msg p {
+  font-family: 'Stardust', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  color: #cc4444;
+  margin: 0;
+}
+
+.enhance-modal-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.enhance-modal-btn {
+  flex: 1;
+  height: 60px;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Stardust', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.1s;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+}
+
+.enhance-modal-btn.primary {
+  background: #ffcc00;
+  color: #333;
+}
+
+.enhance-modal-btn.secondary {
+  background: #eee;
+  color: #555;
+}
+
+.enhance-modal-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+}
+
+.enhance-modal-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cardPopIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 @keyframes synthCardPop {
   from { opacity: 0; scale: 0.3; }
   to   { opacity: 1; scale: 1; }
 }
+
+.stat-change {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'Stardust', sans-serif;
+  font-size: 20px;
+  color: #111;
+}
+
+.stat-new {
+  color: #1a3a8a;
+  font-weight: 800;
+}
+
