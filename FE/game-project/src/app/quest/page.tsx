@@ -649,6 +649,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   const isDraggingP2Ref = useRef(false);
   const dragStartP2YRef = useRef(0);
   const dragStartP2RatioRef = useRef(0);
+  const pendingP2ScrollPxRef = useRef<number | null>(null);
   // Phase2 스와이프 스크롤
   const swipe2StartYRef = useRef(0);
   const isSwipe2Ref = useRef(false);
@@ -665,6 +666,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   // 스크롤 하단 도달 시 다음 페이지 로드
   useEffect(() => {
     if (p2ScrollRatio > 0.9 && hasMore && !isCardLoading && nextCursor) {
+      pendingP2ScrollPxRef.current = p2ScrollRatio * p2MaxScroll;
       fetchCards(nextCursor, capacitySort);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -688,8 +690,19 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   useEffect(() => {
     const measure = () => {
       if (p2TrackRef.current) setP2TrackHeight(p2TrackRef.current.clientHeight);
-      if (p2WrapperRef.current) setP2WrapperHeight(p2WrapperRef.current.clientHeight);
-      if (p2GridRef.current) setP2GridHeight(p2GridRef.current.scrollHeight);
+      const newWrapperH = p2WrapperRef.current?.clientHeight ?? p2WrapperHeight;
+      if (p2WrapperRef.current) setP2WrapperHeight(newWrapperH);
+      if (p2GridRef.current) {
+        const newGridH = p2GridRef.current.scrollHeight;
+        setP2GridHeight(newGridH);
+        if (pendingP2ScrollPxRef.current !== null) {
+          const newMaxScroll = Math.max(0, newGridH - newWrapperH);
+          if (newMaxScroll > 0) {
+            setP2ScrollRatio(Math.min(1, pendingP2ScrollPxRef.current / newMaxScroll));
+          }
+          pendingP2ScrollPxRef.current = null;
+        }
+      }
     };
     measure();
     window.addEventListener('resize', measure);

@@ -369,6 +369,7 @@ export default function SynthesisPage() {
   const isDraggingRef = useRef(false);
   const dragStartYRef = useRef(0);
   const dragStartRatioRef = useRef(0);
+  const pendingScrollPxRef = useRef<number | null>(null);
   // 스와이프 스크롤
   const swipeStartYRef = useRef(0);
   const isSwipingRef = useRef(false);
@@ -384,6 +385,7 @@ export default function SynthesisPage() {
   // --- 스크롤 하단 도달 시 다음 페이지 로드 ---
   useEffect(() => {
     if (scrollRatio > 0.9 && hasMore && !isLoading && nextCursor) {
+      pendingScrollPxRef.current = scrollRatio * maxScroll;
       fetchCards(nextCursor);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -407,8 +409,19 @@ export default function SynthesisPage() {
   useEffect(() => {
     const measure = () => {
       if (trackRef.current) setTrackHeight(trackRef.current.clientHeight);
-      if (wrapperRef.current) setWrapperHeight(wrapperRef.current.clientHeight);
-      if (gridRef.current) setGridHeight(gridRef.current.scrollHeight);
+      const newWrapperH = wrapperRef.current?.clientHeight ?? wrapperHeight;
+      if (wrapperRef.current) setWrapperHeight(newWrapperH);
+      if (gridRef.current) {
+        const newGridH = gridRef.current.scrollHeight;
+        setGridHeight(newGridH);
+        if (pendingScrollPxRef.current !== null) {
+          const newMaxScroll = Math.max(0, newGridH - newWrapperH);
+          if (newMaxScroll > 0) {
+            setScrollRatio(Math.min(1, pendingScrollPxRef.current / newMaxScroll));
+          }
+          pendingScrollPxRef.current = null;
+        }
+      }
     };
     measure();
     window.addEventListener('resize', measure);
