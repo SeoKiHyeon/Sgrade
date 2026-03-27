@@ -58,11 +58,11 @@ public class Ledger extends Contract {
     public static final String FUNC_TRANSFEROWNERSHIP = "transferOwnership";
 
     public static final Event ENHANCEMENTRECORDED_EVENT = new Event("EnhancementRecorded", 
-            Arrays.<TypeReference<?>>asList(new TypeReference<Address>(true) {}, new TypeReference<Utf8String>() {}, new TypeReference<Utf8String>() {}, new TypeReference<Uint256>() {}));
+            Arrays.<TypeReference<?>>asList(new TypeReference<Address>(true) {}, new TypeReference<Utf8String>() {}, new TypeReference<Utf8String>() {}));
     ;
 
     public static final Event GACHARECORDED_EVENT = new Event("GachaRecorded", 
-            Arrays.<TypeReference<?>>asList(new TypeReference<Address>(true) {}, new TypeReference<Utf8String>() {}, new TypeReference<Utf8String>() {}, new TypeReference<Uint256>() {}, new TypeReference<Utf8String>() {}, new TypeReference<Uint256>() {}));
+            Arrays.<TypeReference<?>>asList(new TypeReference<Address>(true) {}, new TypeReference<Utf8String>() {}, new TypeReference<Utf8String>() {}, new TypeReference<Uint256>() {}, new TypeReference<Utf8String>() {}));
     ;
 
     public static final Event OWNERSHIPTRANSFERRED_EVENT = new Event("OwnershipTransferred", 
@@ -70,7 +70,7 @@ public class Ledger extends Contract {
     ;
 
     public static final Event SYNTHESISRECORDED_EVENT = new Event("SynthesisRecorded", 
-            Arrays.<TypeReference<?>>asList(new TypeReference<Address>(true) {}, new TypeReference<DynamicArray<Uint256>>() {}, new TypeReference<Uint256>() {}));
+            Arrays.<TypeReference<?>>asList(new TypeReference<Address>(true) {}, new TypeReference<DynamicArray<Uint256>>() {}));
     ;
 
     @Deprecated
@@ -100,7 +100,6 @@ public class Ledger extends Contract {
             typedResponse.user = (String) eventValues.getIndexedValues().get(0).getValue();
             typedResponse.serverSeed = (String) eventValues.getNonIndexedValues().get(0).getValue();
             typedResponse.clientSeed = (String) eventValues.getNonIndexedValues().get(1).getValue();
-            typedResponse.timestamp = (BigInteger) eventValues.getNonIndexedValues().get(2).getValue();
             responses.add(typedResponse);
         }
         return responses;
@@ -116,7 +115,6 @@ public class Ledger extends Contract {
                 typedResponse.user = (String) eventValues.getIndexedValues().get(0).getValue();
                 typedResponse.serverSeed = (String) eventValues.getNonIndexedValues().get(0).getValue();
                 typedResponse.clientSeed = (String) eventValues.getNonIndexedValues().get(1).getValue();
-                typedResponse.timestamp = (BigInteger) eventValues.getNonIndexedValues().get(2).getValue();
                 return typedResponse;
             }
         });
@@ -139,7 +137,6 @@ public class Ledger extends Contract {
             typedResponse.clientSeed = (String) eventValues.getNonIndexedValues().get(1).getValue();
             typedResponse.count = (BigInteger) eventValues.getNonIndexedValues().get(2).getValue();
             typedResponse.gachaType = (String) eventValues.getNonIndexedValues().get(3).getValue();
-            typedResponse.timestamp = (BigInteger) eventValues.getNonIndexedValues().get(4).getValue();
             responses.add(typedResponse);
         }
         return responses;
@@ -157,7 +154,6 @@ public class Ledger extends Contract {
                 typedResponse.clientSeed = (String) eventValues.getNonIndexedValues().get(1).getValue();
                 typedResponse.count = (BigInteger) eventValues.getNonIndexedValues().get(2).getValue();
                 typedResponse.gachaType = (String) eventValues.getNonIndexedValues().get(3).getValue();
-                typedResponse.timestamp = (BigInteger) eventValues.getNonIndexedValues().get(4).getValue();
                 return typedResponse;
             }
         });
@@ -210,7 +206,6 @@ public class Ledger extends Contract {
             typedResponse.log = eventValues.getLog();
             typedResponse.user = (String) eventValues.getIndexedValues().get(0).getValue();
             typedResponse.consumedCardIds = (List<BigInteger>) eventValues.getNonIndexedValues().get(0).getValue();
-            typedResponse.timestamp = (BigInteger) eventValues.getNonIndexedValues().get(1).getValue();
             responses.add(typedResponse);
         }
         return responses;
@@ -225,7 +220,6 @@ public class Ledger extends Contract {
                 typedResponse.log = log;
                 typedResponse.user = (String) eventValues.getIndexedValues().get(0).getValue();
                 typedResponse.consumedCardIds = (List<BigInteger>) eventValues.getNonIndexedValues().get(0).getValue();
-                typedResponse.timestamp = (BigInteger) eventValues.getNonIndexedValues().get(1).getValue();
                 return typedResponse;
             }
         });
@@ -333,8 +327,6 @@ public class Ledger extends Contract {
         public String serverSeed;
 
         public String clientSeed;
-
-        public BigInteger timestamp;
     }
 
     public static class GachaRecordedEventResponse extends BaseEventResponse {
@@ -347,8 +339,6 @@ public class Ledger extends Contract {
         public BigInteger count;
 
         public String gachaType;
-
-        public BigInteger timestamp;
     }
 
     public static class OwnershipTransferredEventResponse extends BaseEventResponse {
@@ -361,7 +351,5 @@ public class Ledger extends Contract {
         public String user;
 
         public List<BigInteger> consumedCardIds;
-
-        public BigInteger timestamp;
     }
 }
