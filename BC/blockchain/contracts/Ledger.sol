@@ -33,8 +33,7 @@ contract Ledger is Ownable {
         string serverSeed,
         string clientSeed,
         uint256 count,
-        string gachaType,
-        uint256 timestamp
+        string gachaType
     );
 
     function recordGacha(
@@ -45,7 +44,7 @@ contract Ledger is Ownable {
         string memory gachaType
     ) external onlyServer {
         // State에 저장하지 않고 이벤트만 발생시켜 가스비 대폭 절약!
-        emit GachaRecorded(user, serverSeed, clientSeed, count, gachaType, block.timestamp);
+        emit GachaRecorded(user, serverSeed, clientSeed, count, gachaType);
     }
 
     // =========================================================
@@ -55,8 +54,7 @@ contract Ledger is Ownable {
     event EnhancementRecorded(
         address indexed user,
         string serverSeed,
-        string clientSeed,
-        uint256 timestamp
+        string clientSeed
     );
 
     function recordEnhancement(
@@ -64,7 +62,7 @@ contract Ledger is Ownable {
         string memory serverSeed,
         string memory clientSeed
     ) external onlyServer {
-        emit EnhancementRecorded(user, serverSeed, clientSeed, block.timestamp);
+        emit EnhancementRecorded(user, serverSeed, clientSeed);
     }
 
     // =========================================================
@@ -73,14 +71,13 @@ contract Ledger is Ownable {
     // =========================================================
     event SynthesisRecorded(
         address indexed user,
-        uint256[] consumedCardIds,
-        uint256 timestamp
+        uint256[] consumedCardIds
     );
 
     function recordSynthesis(
         address user,
         uint256[] memory consumedCardIds
     ) external onlyServer {
-        emit SynthesisRecorded(user, consumedCardIds, block.timestamp);
+        emit SynthesisRecorded(user, consumedCardIds);
     }
 }
