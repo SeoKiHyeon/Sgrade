@@ -2,8 +2,11 @@ package com.ssafy.srank.enhancement.application.service;
 
 import com.ssafy.srank.blockchain.application.service.BlockchainRequestDispatchService;
 import com.ssafy.srank.card.application.dto.response.CursorPageResponse;
+import com.ssafy.srank.card.application.dto.response.SpecialSkillEffectResponse;
 import com.ssafy.srank.card.application.dto.response.UserCardResponse;
 import com.ssafy.srank.card.application.service.UserCardService;
+import com.ssafy.srank.card.domain.enums.EffectOperator;
+import com.ssafy.srank.card.domain.enums.EffectType;
 import com.ssafy.srank.card.domain.enums.PositionType;
 import com.ssafy.srank.card.domain.enums.SortType;
 import com.ssafy.srank.common.exception.BusinessException;
@@ -75,7 +78,22 @@ public class EnhancementServiceImpl implements EnhancementService {
                 throw new BusinessException(ErrorCode.ENHANCE_NO_ATTEMPTS_LEFT);
             }
 
-            userService.spendGold(userId, (long) policy.costGold, GoldLogReason.ENHANCE_SPEND);
+            // 특수능력 효과 적용
+            long effectiveCost = policy.costGold;
+            int effectiveSuccessRate = policy.successRate;
+            if (userCardDetail.specialAbility() != null) {
+                for (SpecialSkillEffectResponse eff : userCardDetail.specialAbility().effects()) {
+                    if (eff.effectType() == EffectType.ENHANCE_COST_DISCOUNT
+                            && eff.effectOperator() == EffectOperator.PERCENT) {
+                        effectiveCost = Math.round(effectiveCost * (1.0 - eff.effectAmount() / 100.0));
+                    } else if (eff.effectType() == EffectType.ENHANCE_SUCCESS_RATE_UP
+                            && eff.effectOperator() == EffectOperator.PERCENT) {
+                        effectiveSuccessRate = effectiveSuccessRate + eff.effectAmount();
+                    }
+                }
+            }
+
+            userService.spendGold(userId, effectiveCost, GoldLogReason.ENHANCE_SPEND);
 
             ProbablyFairContext context = probablyFairService.issueContext();
             int enhanceResult = probablyFairService.roll(
@@ -87,7 +105,7 @@ public class EnhancementServiceImpl implements EnhancementService {
             );
 
             EnhanceResultResponse response;
-            if (enhanceResult < policy.successRate) {
+            if (enhanceResult < effectiveSuccessRate) {
                 int a = probablyFairService.roll(
                         context,
                         request.getClientSeed(),
@@ -105,9 +123,9 @@ public class EnhancementServiceImpl implements EnhancementService {
                 int low = Math.min(a, b);
                 int high = Math.max(a, b);
                 result = MetricTagValues.RESULT_SUCCESS;
-                response = success(userId, request, userCardDetail, (long) policy.costGold, low, high - low, policy.statIncrease - high);
+                response = success(userId, request, userCardDetail, effectiveCost, low, high - low, policy.statIncrease - high);
             } else {
-                response = fail(userId, request, userCardDetail, policy);
+                response = fail(userId, request, userCardDetail, effectiveCost);
             }
 
             String userWallet = userService.getWalletAddress(userId);
@@ -118,7 +136,7 @@ public class EnhancementServiceImpl implements EnhancementService {
                     List.of(request.getCardId())
             ));
 
-            enhancementMetrics.recordGoldSpent(grade, policy.costGold);
+            enhancementMetrics.recordGoldSpent(grade, (int) effectiveCost);
             return response;
         } catch (BusinessException e) {
             errorCode = e.getErrorCode().getCode();
@@ -177,7 +195,7 @@ public class EnhancementServiceImpl implements EnhancementService {
             Long userId,
             EnhancementRequest request,
             UserCardResponse userCardDetail,
-            EnhancePolicy.Grade policy
+            long effectiveCost
     ) {
         userCardService.applyEnhanceFail(userId, request.getCardId());
         producer.sendEnhanceLogMessage(new EnhanceLogMessage(
@@ -193,7 +211,7 @@ public class EnhancementServiceImpl implements EnhancementService {
                 0,
                 userCardDetail.skill3().skillType(),
                 0,
-                policy.costGold,
+                effectiveCost,
                 LocalDateTime.now()
         ));
 

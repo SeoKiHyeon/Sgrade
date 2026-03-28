@@ -47,7 +47,7 @@ public class MainQuestServiceImpl implements MainQuestService {
     }
 
     @Override
-    public UserMainQuest startMainQuest(Long userId, Long questTemplateId, MainQuestRequest request, QuestDateTimeRequest date) {
+    public UserMainQuest startMainQuest(Long userId, Long questTemplateId, MainQuestRequest request, QuestDateTimeRequest date, int rewardGoldMultiplier) {
         // 사용자 메인 퀘스트 저장
         UserMainQuest mainQuest = UserMainQuest.builder()
                 .userId(userId)
@@ -56,6 +56,7 @@ public class MainQuestServiceImpl implements MainQuestService {
                 .userDeskId(request.deskId())
                 .startedAt(date.getStartAt())
                 .endAt(date.getEndAt())
+                .rewardGoldMultiplier(rewardGoldMultiplier)
                 .build();
         return userMainQuestRepository.save(mainQuest);
     }
@@ -74,7 +75,8 @@ public class MainQuestServiceImpl implements MainQuestService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.QUEST_NOT_COMPLETED));
         mainQuest.claimRewardStatus();
         UserClearMainChapter(userId);
-        return (long) mainQuest.getMainQuestTemplate().getRewardGold();
+        long baseGold = mainQuest.getMainQuestTemplate().getRewardGold();
+        return baseGold * mainQuest.getRewardGoldMultiplier() / 100;
     }
 
     public List<MainQuestResponse> getMainQuestList(Long userId) {

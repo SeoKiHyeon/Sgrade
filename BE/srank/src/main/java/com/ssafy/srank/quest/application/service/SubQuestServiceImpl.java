@@ -45,7 +45,7 @@ public class SubQuestServiceImpl implements SubQuestService {
 
 
     @Override
-    public UserSubQuest startSubQuest(Long userId, Long questTemplateId, SubQuestRequest request, QuestDateTimeRequest date) {
+    public UserSubQuest startSubQuest(Long userId, Long questTemplateId, SubQuestRequest request, QuestDateTimeRequest date, int rewardGoldMultiplier) {
         // 사용자 서브 퀘스트 저장
         UserSubQuest subQuest = UserSubQuest.builder()
                 .userId(userId)
@@ -54,6 +54,7 @@ public class SubQuestServiceImpl implements SubQuestService {
                 .userDeskId(request.deskId())
                 .startedAt(date.getStartAt())
                 .endAt(date.getEndAt())
+                .rewardGoldMultiplier(rewardGoldMultiplier)
                 .build();
         return userSubQuestRepository.save(subQuest);
     }
@@ -71,7 +72,8 @@ public class SubQuestServiceImpl implements SubQuestService {
         UserSubQuest subQuest = userSubQuestRepository.findByIdAndUserIdAndStatus(questId, userId, QuestStatus.COMPLETED)
                 .orElseThrow(()-> new BusinessException(ErrorCode.QUEST_NOT_COMPLETED));
         userSubQuestRepository.delete(subQuest);
-        return (long) subQuest.getSubQuestTemplate().getRewardGold();
+        long baseGold = subQuest.getSubQuestTemplate().getRewardGold();
+        return baseGold * subQuest.getRewardGoldMultiplier() / 100;
     }
 
     public List<SubQuestResponse> getSubQuests(Long userId) {

@@ -39,6 +39,10 @@ public class UserSubQuest extends BaseEntity {
     @Column(name = "end_at", nullable = false)
     private LocalDateTime endAt;
 
+    @Builder.Default
+    @Column(name = "reward_gold_multiplier", nullable = false)
+    private int rewardGoldMultiplier = 100;
+
     public void completeStatus(){
         this.status = QuestStatus.COMPLETED;
     }

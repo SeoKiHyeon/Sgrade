@@ -82,10 +82,14 @@ public class QuestFacadeServiceImpl implements QuestFacadeService{
             LocalDateTime startAt = LocalDateTime.now();
             LocalDateTime endAt = startAt.plusSeconds(request.duration());
 
+            //완벽주의자 특수능력 배율 계산
+            int rewardGoldMultiplier = userCardService.calculateQuestGoldMultiplier(userId, request.cardIds());
+
             //퀘스트 저장
             UserMainQuest mainQuest = mainService.startMainQuest(
                     userId,questTemplateId,request,
-                    QuestDateTimeRequest.builder().startAt(startAt).endAt(endAt).build());
+                    QuestDateTimeRequest.builder().startAt(startAt).endAt(endAt).build(),
+                    rewardGoldMultiplier);
 
             //카드 저장
             questCardService.saveMainQuestCards(mainQuest, request.cardIds());
@@ -137,10 +141,14 @@ public class QuestFacadeServiceImpl implements QuestFacadeService{
             LocalDateTime startAt = LocalDateTime.now();
             LocalDateTime endAt = startAt.plusSeconds(request.duration());
 
+            //완벽주의자 특수능력 배율 계산
+            int rewardGoldMultiplier = userCardService.calculateQuestGoldMultiplier(userId, request.cardIds());
+
             //퀘스트 저장
             UserSubQuest subQuest = subService.startSubQuest(
                     userId,questTemplateId,request,
-                    QuestDateTimeRequest.builder().startAt(startAt).endAt(endAt).build());
+                    QuestDateTimeRequest.builder().startAt(startAt).endAt(endAt).build(),
+                    rewardGoldMultiplier);
 
             //카드 저장
             questCardService.saveSubQuestCards(subQuest, request.cardIds());

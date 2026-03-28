@@ -27,4 +27,5 @@ public interface UserCardService {
     void applyEnhanceSuccess(Long userId, Long cardId, int value1, int value2, int value3);
     void applyEnhanceFail(Long userId, Long cardId);
     void deleteCard(Long userId, DeleteCardRequest request);
+    int calculateQuestGoldMultiplier(Long userId, List<Long> cardIds);
 }

@@ -18,7 +18,7 @@ public interface MainQuestService {
     //사용자가 진행중인 메인 퀘스트 조회(완료 포함)
     List<InProcessQuestResponse> getUserMainQuestList(Long userId, LocalDateTime now);
     //메인 퀘스트 시작
-    UserMainQuest startMainQuest(Long userId, Long questId, MainQuestRequest request, QuestDateTimeRequest date);
+    UserMainQuest startMainQuest(Long userId, Long questId, MainQuestRequest request, QuestDateTimeRequest date, int rewardGoldMultiplier);
     //보상
     Long claimRewardMainQuest(Long userId, Long questId);
     //퀘스트 완료 상태 변경

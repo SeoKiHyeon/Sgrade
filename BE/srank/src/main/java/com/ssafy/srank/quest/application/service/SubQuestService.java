@@ -15,7 +15,7 @@ public interface SubQuestService {
 
     //사용자가 진행중인 서브 퀘스트 조회(완료 포함)
     List<InProcessQuestResponse> getUserSubQuestList(Long userId, LocalDateTime now);
-    UserSubQuest startSubQuest(Long userId, Long questTemplateId, SubQuestRequest request, QuestDateTimeRequest date);
+    UserSubQuest startSubQuest(Long userId, Long questTemplateId, SubQuestRequest request, QuestDateTimeRequest date, int rewardGoldMultiplier);
     Long claimRewardSubQuest(Long userId, Long questId);
     void completeSubQuest(Long userId, Long questId);
 

@@ -166,6 +166,22 @@ public class UserCardServiceImpl implements UserCardService {
         }
     }
 
+    @Override
+    public int calculateQuestGoldMultiplier(Long userId, List<Long> cardIds) {
+        List<UserCard> cards = userCardRepository.findAllActiveByUserIdAndIdIn(userId, cardIds);
+        int multiplier = 100;
+        for (UserCard card : cards) {
+            if (card.getSpecialSkillTemplate() == null) continue;
+            for (var eff : card.getSpecialSkillTemplate().getEffects()) {
+                if (eff.getEffectType() == com.ssafy.srank.card.domain.enums.EffectType.QUEST_REWARD_GOLD
+                        && eff.getEffectOperator() == com.ssafy.srank.card.domain.enums.EffectOperator.PERCENT) {
+                    multiplier += eff.getEffectAmount();
+                }
+            }
+        }
+        return multiplier;
+    }
+
     private SpecialAbilityResponse toSpecialAbilityResponse(SpecialSkillTemplate template) {
         List<SpecialSkillEffectResponse> effects = template.getEffects().stream()
                 .map(e -> new SpecialSkillEffectResponse(
