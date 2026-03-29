@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
 import { sendGAEvent } from "@/lib/gtag";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // 하단 네비게이션이 항상 표시될 서브 페이지 목록
 const SUB_PAGES = ["/quest", "/gacha", "/card-list", "/enhance", "/synthesis", "/trade"];

@@ -11,7 +11,7 @@ import { sendGAEvent } from "@/lib/gtag";
 import { TUTORIAL_QUEST_2, TUTORIAL_QUEST_3, TUTORIAL_QUEST_4 } from "@/lib/tutorialData";
 import "./quest.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- API 응답 인터페이스 ---
 interface MainQuestData {
@@ -429,44 +429,14 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   }, [selectingDeskId]);
 
   const fetchCards = useCallback(async (cursor?: string | null, filterOverride?: string) => {
-    // 튜토리얼 모드: API 대신 store의 tutorialCards 사용
-    if (tStep !== null) {
-      setCards(useGameStore.getState().tutorialCards as unknown as CardListItem[]);
-      setIsInitialLoad(false);
-      return;
-    }
-    if (isCardLoading) return;
-    setIsCardLoading(true);
-    try {
-      const token = await getAuthToken();
-      const currentFilter = filterOverride ?? capacitySort;
-      const params: Record<string, string> = { limit: '200' };
-      if (cursor) params.cursor = cursor;
-      if (currentFilter && currentFilter !== 'ALL') {
-        params.statType = currentFilter === 'DEV' ? 'DEVOPS' : currentFilter;
-      }
-      const { data: json } = await api.get('/api/v1/cards', {
-        params,
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (json.success && json.data) {
-        const newCards: CardListItem[] = json.data.cards;
-        setCards(prev => cursor ? [...prev, ...newCards] : newCards);
-        setNextCursor(json.data.nextCursor || null);
-        setHasMore(json.data.hasMore);
-        if (json.data.totalCnt !== undefined) setTotalCnt(json.data.totalCnt);
-        if (!cursor && newCards.length === 0) {
-          setShowNoCardModal(true);
-        }
-      }
-    } catch (err) {
-      console.error("카드 목록 조회 실패:", err);
-    } finally {
-      setIsCardLoading(false);
-      setIsInitialLoad(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAuthToken, capacitySort, isTutorialPhase2]);
+    const tutCards = useGameStore.getState().tutorialCards;
+    setCards(tutCards as unknown as CardListItem[]);
+    setNextCursor(null);
+    setHasMore(false);
+    setTotalCnt(tutCards.length);
+    setIsCardLoading(false);
+    setIsInitialLoad(false);
+  }, []);
 
   useEffect(() => {
     setCards([]);
@@ -794,62 +764,48 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
 
     setIsStarting(true);
     try {
-      const token = await getAuthToken();
       const type = quest.isMain ? 'main' : 'sub';
-      // selectingDeskId가 null(퀘스트 탭 직접 진입)이면 beDeskTemplateId는 desk 0 기준으로 조회된 값이므로 신뢰하지 않음
       const targetDeskId = selectingDeskId !== null
-        ? (beDeskTemplateId ?? (deskIndex + 1))
-        : (deskIndex + 1);
-      const durationSeconds = Math.min(estimatedTime ?? quest.durationMinutes, quest.durationMinutes);
+        ? selectingDeskId
+        : deskIndex;
 
-      const res = await api.post(`/api/v1/quests/${type}/${quest.questId}/start`, {
+      // 시연용 5초 강제 지정 및 골드 보상 강제 설정 (2만 골드)
+      const durationSeconds = 5;
+      const finalReward = 20000;
+
+      // API 호출 스킵 (목업 데이터 구성)
+      console.log("[Quest] HACK: Skipping API, forcing 5s quest completion", {
         deskId: targetDeskId,
         cardIds: selectedCards,
-        duration: Math.round(durationSeconds),  // 소요 시간 (초) — BE가 초 단위로 제공
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
+        duration: durationSeconds,
       });
-
-      if (!res.data?.success) {
-        console.error("퀘스트 시작 응답:", res.data);
-        throw new Error(res.data?.message || '퀘스트 시작 실패');
-      }
 
       // GA: 퀘스트 배치 성공
       sendGAEvent("quest_assign", {
         quest_type: type,
         quest_title: quest.title,
         card_count: selectedCards.length,
-        reward_gold: rewardInfo.reward,
+        reward_gold: finalReward,
       });
 
-      // FE 인덱스(0~4)로 store 업데이트, BE 템플릿 ID(1~5)와 혼용 방지
-      const feDeskIndex = deskIndex;
-      const userQuestId = res.data.data as number;
-      startQuest(feDeskIndex, durationSeconds, rewardInfo.reward, quest.title, userQuestId, type as 'main' | 'sub');
+      // userQuestId는 목업용 더미 값
+      const userQuestId = 9999;
+      startQuest(targetDeskId, durationSeconds, finalReward, quest.title, userQuestId, type as 'main' | 'sub');
+      
+      // 사용된 카드 ID 저장 (목업)
+      setUsedCardIds([...useGameStore.getState().usedCardIds, ...selectedCards]);
+      
+      // 데일리 미션(업적) 퀘스트 카운트 증가
+      useGameStore.getState().incrementMissionCount('quest', 1);
+
       router.push('/');
     } catch (err: unknown) {
-      const e = err as { response?: { status?: number; data?: { message?: string; code?: string; error?: { message?: string; code?: string } } }; message?: string };
-      const errData = e.response?.data;
-      console.error("퀘스트 시작 실패:", e.response?.status, errData, {
-        deskId: selectingDeskId,
-        cardIds: selectedCards,
-        questId: quest.questId,
-        isMain: quest.isMain,
-      });
-      const errCode = errData?.error?.code || errData?.code;
-      if (errCode === 'Q006') {
-        setHardcapMessage(`프로젝트에 진행할 인원들의 능력치가 생각보다 낮습니다. ${formatDuration(quest.durationMinutes * 2)}을 뛰어 넘어야 퀘스트 수주가 가능합니다!`);
-      } else if (errCode === 'Q007') {
-        setWarningMessage('프로젝트를 시작할 수 있는 부서가 없습니다.');
-      } else {
-        const msg = errData?.error?.message || errData?.error?.code || errData?.message || errData?.code || e.message || '알 수 없는 오류';
-        setWarningMessage(`퀘스트 시작 실패: ${msg}`);
-      }
+      console.error("퀘스트 시작 에러 (목업):", err);
+      setWarningMessage('퀘스트 시작 실패');
     } finally {
       setIsStarting(false);
     }
-  }, [quest, isStarting, selectedCards, requirements, getEffectiveStatTotal, getAuthToken, estimatedTime, selectingDeskId, beDeskTemplateId, storeQuests, startQuest, rewardInfo.reward, router]);
+  }, [quest, isStarting, selectedCards, requirements, getEffectiveStatTotal, getAuthToken, estimatedTime, selectingDeskId, beDeskTemplateId, storeQuests, startQuest, rewardInfo.reward, router, setUsedCardIds]);
 
   const [p2ScrollRatio, setP2ScrollRatio] = useState(0);
   const [p2TrackHeight, setP2TrackHeight] = useState(0);
@@ -1333,73 +1289,55 @@ export default function QuestPage() {
   }, [getAccessToken]);
 
   // --- 메인 퀘스트 조회 ---
-  // chapterNumber 파라미터 제거: BE는 user.level로 챕터를 결정하므로 FE에서 전송 불필요
   const fetchMainQuest = useCallback(async () => {
-    try {
-      const token = await getAuthToken();
-      const { data: json } = await api.get('/api/v1/quests/main', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (json.success && json.data && Array.isArray(json.data) && json.data.length > 0) {
-        // stepNo 오름차순 정렬 후 COMPLETED가 아닌 첫 번째 퀘스트 선택
-        const sorted: MainQuestData[] = [...json.data].sort((a, b) => a.stepNo - b.stepNo);
-        const current = sorted.find(d => d.status !== 'COMPLETED' && d.status !== 'CLAIMED') ?? sorted[sorted.length - 1];
-
-        const quest: Quest = {
-          questId: current.questId,
-          title: current.title,
-          description: current.description,
-          difficulty: current.difficulty,
-          requiredSkillType1: current.requiredSkillType1,
-          requiredSkillValue1: current.requiredSkillValue1,
-          requiredSkillType2: current.requiredSkillType2,
-          requiredSkillValue2: current.requiredSkillValue2,
-          requiredSkillType3: current.requiredSkillType3,
-          requiredSkillValue3: current.requiredSkillValue3,
-          durationMinutes: current.durationMinutes,
-          cardSlotCount: current.cardSlotCount,
-          rewardGold: current.rewardGold,
-          isMain: true,
-        };
-        setMainQuest(quest);
-        setSelectedQuest(quest);
-        setChapterNumber(current.chapterNo); // 표시용으로만 사용
-      }
-    } catch (err) {
-      console.error("메인 퀘스트 조회 실패:", err);
-    }
-  }, [getAuthToken]);
+    const quest: Quest = {
+      questId: 9991,
+      title: "특화 프로젝트 발표하기",
+      description: "특화 프로젝트에서 시연을 정상적으로 마쳐야 합니다.",
+      difficulty: 6,
+      requiredSkillType1: "FE", requiredSkillValue1: 100,
+      requiredSkillType2: "BE", requiredSkillValue2: 100,
+      requiredSkillType3: "DEV", requiredSkillValue3: 100,
+      durationMinutes: 1, // 1분으로 표기되지만, 실행 시 5초로 강제
+      cardSlotCount: 5,
+      rewardGold: 20000,
+      isMain: true,
+    };
+    setMainQuest(quest);
+    setSelectedQuest(quest);
+    setChapterNumber(1);
+  }, []);
 
   // --- 서브 퀘스트 목록 조회 ---
   const fetchSubQuests = useCallback(async () => {
-    try {
-      const token = await getAuthToken();
-      const { data: json } = await api.get('/api/v1/quests/sub', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (json.success && json.data) {
-        const quests: Quest[] = json.data.map((d: SubQuestData) => ({
-          questId: d.questId,
-          title: d.title,
-          description: d.description,
-          difficulty: d.difficulty,
-          requiredSkillType1: d.requiredSkillType1,
-          requiredSkillValue1: d.requiredSkillValue1,
-          requiredSkillType2: d.requiredSkillType2,
-          requiredSkillValue2: d.requiredSkillValue2,
-          requiredSkillType3: d.requiredSkillType3,
-          requiredSkillValue3: d.requiredSkillValue3,
-          durationMinutes: d.durationMinutes,
-          cardSlotCount: d.cardSlotCount,
-          rewardGold: d.rewardGold,
-          isMain: false,
-        }));
-        setSubQuests(quests);
-      }
-    } catch (err) {
-      console.error("서브 퀘스트 조회 실패:", err);
-    }
-  }, [getAuthToken]);
+    const SUB_QUEST_DEFS = [
+      { t: "프론트엔드 아키텍처 설계", d: "서비스 화면 개발을 위한 효율적인 구조를 설계해야 합니다.", s1: "FE", s2: "DESIGN" },
+      { t: "데이터베이스 스키마 및 API 설계", d: "안정적인 통신과 데이터 보관을 위한 백엔드 구조를 설계해야 합니다.", s1: "BE", s2: "DBA" },
+      { t: "CI/CD 파이프라인 구축 및 테스팅", d: "자동화된 배포 시스템을 완성하고 버그가 없는지 테스트해야 합니다.", s1: "DEVOPS", s2: "BE" },
+      { t: "랜딩 페이지 퍼블리싱", d: "제공된 피그마 디자인을 바탕으로 반응형 랜딩 페이지를 구현합니다.", s1: "FE", s2: "DESIGN" },
+      { t: "소셜 로그인 연동", d: "사용자 편의를 위해 소셜 로그인(구글, 카카오 등) 및 인증 로직을 구현합니다.", s1: "BE", s2: "FE" },
+      { t: "인메모리 캐싱 도입", d: "서버의 응답 속도를 높이기 위해 Redis 캐싱을 도입하여 병목을 줄입니다.", s1: "BE", s2: "DBA" },
+      { t: "에셋 최적화 및 PWA 적용", d: "모바일 환경에서도 쾌적하게 동작하도록 리소스를 최적화하고 PWA를 도입해야 합니다.", s1: "FE", s2: "DEVOPS" },
+      { t: "실시간 알림 소켓 연결", d: "사용자가 실시간으로 알림을 받을 수 있도록 웹소켓 서버를 구축합니다.", s1: "BE", s2: "FE" },
+      { t: "대규모 트래픽 부하 테스트", d: "출시 전 서버가 대량의 접속자를 버틸 수 있는지 스트레스 테스트를 진행합니다.", s1: "DEVOPS", s2: "BE" },
+      { t: "최종 프로젝트 발표 준비", d: "개발된 프로덕트를 정리하고 시연을 위한 최종 스크립트를 작성합니다.", s1: "DESIGN", s2: "FE" }
+    ];
+
+    const quests: Quest[] = SUB_QUEST_DEFS.map((def, i) => ({
+      questId: 9000 + i,
+      title: def.t,
+      description: def.d,
+      difficulty: (i % 3) + 1,
+      requiredSkillType1: def.s1, requiredSkillValue1: 50 + i * 5,
+      requiredSkillType2: def.s2, requiredSkillValue2: 50 + i * 5,
+      requiredSkillType3: "", requiredSkillValue3: 0,
+      durationMinutes: 1,
+      cardSlotCount: 3,
+      rewardGold: 5000 + i * 1000,
+      isMain: false,
+    }));
+    setSubQuests(quests);
+  }, []);
 
   // --- 초기 데이터 로드 ---
   useEffect(() => {

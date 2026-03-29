@@ -10,7 +10,7 @@ import "./gacha.css";
 import api from "@/lib/axios";
 import { generateTutorialCard } from "@/lib/tutorialData";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- Types ---
 type TabType = 'flyer' | 'fair' | 'public';
@@ -224,56 +224,55 @@ export default function GachaPage() {
     });
 
     try {
-      const token = await getAuthToken();
-      const { data: resData } = await api.post(
-        '/api/v1/gacha/draws',
-        { type: TAB_TO_TYPE_ID[currentTab], count, clientSeed: crypto.randomUUID() },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      const drawData = resData.data ?? resData;
+      // 시연용 강제 A급 카드 배출 (a3.webp)
+      console.log("[Gacha] HACK: Skipping API, forcing A-grade mock result", { count });
+      const mockCards: GachaCardResult[] = Array.from({ length: count }).map((_, i) => ({
+        cardId: -203 - i,
+        grade: "A",
+        name: "최수원",
+        imageUrl: "/assets/test/a3.webp",
+        skill1: { skillType: "AI", value: Math.floor(Math.random() * 21) + 80 },
+        skill2: { skillType: "FE", value: Math.floor(Math.random() * 21) + 80 },
+        skill3: { skillType: "DEVOPS", value: Math.floor(Math.random() * 21) + 80 },
+        specialAbility: null,
+      }));
 
-      if (drawData?.cards) {
-        const normalized: GachaCardResult[] = drawData.cards.map((c: Record<string, unknown>) => {
-          const s1 = c.skill1 as Record<string, unknown>;
-          const s2 = c.skill2 as Record<string, unknown>;
-          const s3 = c.skill3 as Record<string, unknown>;
-          return {
-            ...c,
-            skill1: { skillType: (s1?.skillType || s1?.type) as string, value: s1?.value as number },
-            skill2: { skillType: (s2?.skillType || s2?.type) as string, value: s2?.value as number },
-            skill3: { skillType: (s3?.skillType || s3?.type) as string, value: s3?.value as number },
-          };
+      sendGAEvent("gacha_result", {
+        gacha_type: currentTab,
+        pull_count: count,
+        grade_s: 0,
+        grade_a: count,
+        grade_b: 0,
+        grade_c: 0,
+        grade_d: 0,
+      });
+
+      increaseGold(-cost);
+
+      // 뽑은 카드를 카드 목록에도 추가
+      mockCards.forEach(mc => {
+        useGameStore.getState().addTutorialCard({
+          cardId: mc.cardId,
+          grade: mc.grade,
+          name: mc.name,
+          imageUrl: mc.imageUrl,
+          skill1: mc.skill1,
+          skill2: mc.skill2,
+          skill3: mc.skill3,
+          specialAbility: null,
+          enhanceTryCount: 0,
+          enhanceSuccessCount: 0,
         });
+      });
 
-        // GA: 뽑기 결과 (카드별로 개별 이벤트 + 전체 요약)
-        const gradeCounts = normalized.reduce<Record<string, number>>((acc, card) => {
-          const g = (card.grade as string) ?? "?";
-          acc[g] = (acc[g] ?? 0) + 1;
-          return acc;
-        }, {});
-        sendGAEvent("gacha_result", {
-          gacha_type: currentTab,
-          pull_count: count,
-          grade_s: gradeCounts["S"] ?? 0,
-          grade_a: gradeCounts["A"] ?? 0,
-          grade_b: gradeCounts["B"] ?? 0,
-          grade_c: gradeCounts["C"] ?? 0,
-          grade_d: gradeCounts["D"] ?? 0,
-        });
+      // 데일리 미션 뽑기 카운트 추가
+      useGameStore.getState().incrementMissionCount('draw', count);
 
-        if (drawData.remainingGold != null) {
-          setResources(drawData.remainingGold as number, coffee);
-        } else {
-          increaseGold(-cost);
-        }
-
-        setDrawnCards(normalized);
-        setSelectedCardIndex(null);
-        setLastPullCount(count);
-        setPhase('animating');
+      setDrawnCards(mockCards);
+      setSelectedCardIndex(null);
+      setLastPullCount(count);
+      setPhase('animating');
       setAnimOverlayVisible(true);
-
-      }
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: { code?: string; message?: string }; message?: string } }; message?: string };
       const errBody = e.response?.data;

@@ -25,7 +25,7 @@ interface GachaRevealCardProps {
   instantReveal?: boolean;
 }
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- Helpers ---
 function displaySkillType(type: string): string {

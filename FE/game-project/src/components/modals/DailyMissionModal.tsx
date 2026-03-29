@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { useUserStore } from "@/store/useUserStore";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import api from "@/lib/axios";
+import { useGameStore } from "@/store/useGameStore";
 
 interface DailyMissionModalProps {
   onClose: () => void;
@@ -13,7 +14,7 @@ interface DailyMissionModalProps {
 type MissionCategory = "QUEST" | "DRAW" | "SYNTHESIS" | "ENHANCEMENT";
 
 interface MissionItem {
-  missionId: number;
+  missionId: string | number;
   name: string;
   category: MissionCategory;
   requiredCount: number;
@@ -25,7 +26,6 @@ interface MissionItem {
 
 interface DailyMissionStatus {
   missionDate: string;
-  missions: MissionItem[];
 }
 
 const CATEGORY_ICON: Record<MissionCategory, string> = {
@@ -47,72 +47,67 @@ export default function DailyMissionModal({ onClose }: DailyMissionModalProps) {
   const { accessToken } = useUserStore();
   const { refetch: refetchCff } = useTokenBalance();
 
-  const [status, setStatus] = useState<DailyMissionStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const { missionCounts: rawCounts, missionClaimed: rawClaimed, claimMissionReward } = useGameStore();
   const [resultMsg, setResultMsg] = useState("");
 
-  const getToken = useCallback(
-    async () => accessToken || await getAccessToken(),
-    [accessToken, getAccessToken],
-  );
-
-  const fetchMissions = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const token = await getToken();
-      const { data } = await api.get("/api/v1/missions/daily", {
-        headers: { Authorization: `Bearer ${token}` },
+  const missions: MissionItem[] = useMemo(() => {
+    const missionCounts = rawCounts || { quest: 0, draw: 0, enhance: 0, synthesis: 0 };
+    const missionClaimed = rawClaimed || {};
+    
+    const generateCategoryMissions = (
+      categoryName: string,
+      category: MissionCategory,
+      currentCount: number,
+      prefix: string
+    ): MissionItem[] => {
+      const counts = [1, 5, 10];
+      const rewards = [5, 15, 45];
+      return counts.map((req, i) => {
+        const id = `${prefix}_${req}`;
+        return {
+          missionId: id,
+          name: `${categoryName} ${req}회 진행`,
+          category,
+          requiredCount: req,
+          rewardToken: rewards[i],
+          currentCount: Math.min(currentCount, req),
+          completed: currentCount >= req,
+          rewardClaimed: !!missionClaimed[id],
+        };
       });
-      if (data.success) {
-        setStatus(data.data);
-      }
-    } catch {
-      setStatus(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    };
 
-  useEffect(() => { fetchMissions(); }, [fetchMissions]);
+    const sortMissions = (list: MissionItem[]) => {
+      return list.sort((a, b) => {
+        if (a.completed && !a.rewardClaimed && (!b.completed || b.rewardClaimed)) return -1;
+        if ((!a.completed || a.rewardClaimed) && b.completed && !b.rewardClaimed) return 1;
+        if (a.rewardClaimed && !b.rewardClaimed) return 1;
+        if (!a.rewardClaimed && b.rewardClaimed) return -1;
+        return 0;
+      });
+    };
 
-  const handleClaim = async (mission: MissionItem) => {
+    const rawMissions = [
+      ...generateCategoryMissions("퀘스트", "QUEST", missionCounts.quest, "Q"),
+      ...generateCategoryMissions("뽑기", "DRAW", missionCounts.draw, "D"),
+      ...generateCategoryMissions("강화", "ENHANCEMENT", missionCounts.enhance, "E"),
+      ...generateCategoryMissions("합성", "SYNTHESIS", missionCounts.synthesis, "S"),
+    ];
+
+    return sortMissions(rawMissions);
+  }, [rawCounts, rawClaimed]);
+
+  const handleClaim = (mission: MissionItem) => {
     if (!mission.completed || mission.rewardClaimed) return;
     try {
-      const token = await getToken();
-      const { data } = await api.post(
-        `/api/v1/missions/daily/${mission.missionId}/claim`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      console.log("[DailyMission] HACK: Skipping claim API, forcing mock claim");
+      
+      const rewardToken = mission.rewardToken;
+      claimMissionReward(String(mission.missionId), rewardToken);
 
-      // 낙관적 UI 업데이트
-      setStatus(prev => prev ? {
-        ...prev,
-        missions: prev.missions.map(m =>
-          m.missionId === mission.missionId ? { ...m, rewardClaimed: true } : m
-        ),
-      } : prev);
-
-      const rewardToken = data?.data?.rewardToken ?? mission.rewardToken;
-      setResultMsg(
-        `${rewardToken} 커피 보상이 신청되었습니다.\n블록체인 처리 후 우편함으로 지급됩니다.`
-      );
-      refetchCff();
-    } catch (e: any) {
-      const code = e?.response?.data?.error?.code;
-      if (code === "DM002") {
-        setResultMsg("아직 달성되지 않은 미션입니다.");
-      } else if (code === "DM003") {
-        setResultMsg("이미 보상을 수령한 미션입니다.");
-        setStatus(prev => prev ? {
-          ...prev,
-          missions: prev.missions.map(m =>
-            m.missionId === mission.missionId ? { ...m, rewardClaimed: true } : m
-          ),
-        } : prev);
-      } else {
-        setResultMsg("수령 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
-      }
+      setResultMsg(`${rewardToken} 커피 보상이 수령되었습니다.`);
+    } catch {
+      setResultMsg("수령 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
     }
   };
 
@@ -135,17 +130,13 @@ export default function DailyMissionModal({ onClose }: DailyMissionModalProps) {
         </button>
 
         <h2 className="text-slate-900 font-bold text-3xl mb-2 text-center">데일리 미션</h2>
-        {status?.missionDate && (
-          <p className="text-center text-slate-600 text-sm mb-5">{status.missionDate} 기준</p>
-        )}
+        <p className="text-center text-slate-600 text-sm mb-5">{new Date().toLocaleDateString()} 기준</p>
 
         <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-3">
-          {isLoading ? (
-            <div className="text-center text-slate-700 py-10">로딩 중...</div>
-          ) : !status ? (
+          {missions.length === 0 ? (
             <div className="text-center text-slate-600 py-10">미션 정보를 불러올 수 없습니다.</div>
           ) : (
-            status.missions.map((mission) => {
+            missions.map((mission) => {
               const canClaim = mission.completed && !mission.rewardClaimed;
               const progressPct = Math.min(100, Math.floor((mission.currentCount / mission.requiredCount) * 100));
               return (

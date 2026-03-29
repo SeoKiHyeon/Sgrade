@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // 시간대 → BGM 트랙 URL 계산 (GameCanvas와 동일한 기준)
 // 오전/낮  (08:00~16:59): 7번.mp3

@@ -113,6 +113,12 @@ interface GameState {
   triggerMarketRefresh: () => void;
   pushNotification: (title: string, body: string) => void;
   markNotificationRead: (id: number) => void;
+  missionCounts: Record<string, number>;
+  missionClaimed: Record<string, boolean>;
+  incrementMissionCount: (type: string, amount?: number) => void;
+  claimMissionReward: (missionId: string, rewardToken: number) => void;
+  isDemoMainQuestCompleted: boolean;
+  completeDemoMainQuest: () => void;
   // --- 카드 상태 관리 ---
   usedCardIds: number[];       // 퀘스트 진행 중인 카드 ID 목록
   listedCardIds: number[];     // 상점에 판매 등록된 카드 ID 목록
@@ -161,6 +167,9 @@ export const useGameStore = create<GameState>()(
   tutorialQuestTimerSec: 0,
   tutorialQuestTimerReward: 0,
   tutorialIsNewUser: false,
+  missionCounts: { quest: 0, draw: 0, enhance: 0, synthesis: 0 },
+  missionClaimed: {},
+  isDemoMainQuestCompleted: false,
 
   setAuth: (token) => set({ accessToken: token }),
   increaseScore: (by) => set((state) => ({ score: state.score + by })),
@@ -177,6 +186,26 @@ export const useGameStore = create<GameState>()(
     accessToken: null,
     walletAddress: null
   }),
+  incrementMissionCount: (type, amount = 1) => set((state) => {
+    const currentCounts = state.missionCounts || { quest: 0, draw: 0, enhance: 0, synthesis: 0 };
+    return {
+      missionCounts: {
+        ...currentCounts,
+        [type]: (currentCounts[type] || 0) + amount,
+      }
+    };
+  }),
+  claimMissionReward: (missionId, rewardToken) => set((state) => {
+    if (state.missionClaimed[missionId]) return state;
+    return {
+      coffee: state.coffee + rewardToken,
+      missionClaimed: {
+        ...state.missionClaimed,
+        [missionId]: true
+      }
+    };
+  }),
+  completeDemoMainQuest: () => set({ isDemoMainQuestCompleted: true }),
   setSelectingDeskId: (id) => set({ selectingDeskId: id }),
   startQuest: (id, durationSeconds, reward, title = '', questId = null, questType = null) => set((state) => {
     const updated = state.quests.map(q =>
@@ -409,6 +438,8 @@ export const useGameStore = create<GameState>()(
       tutorialAccessPage: state.tutorialAccessPage,
       tutorialQuestScriptVisible: state.tutorialQuestScriptVisible,
       tutorialIsNewUser: state.tutorialIsNewUser,
+      missionCounts: state.missionCounts,
+      missionClaimed: state.missionClaimed,
     }),
   }
 ));

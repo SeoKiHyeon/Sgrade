@@ -8,7 +8,7 @@ import api from "@/lib/axios";
 // useTrade (직접 온체인 호출) 제거 — BE가 비동기로 블록체인 처리
 import "./trade.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // ── NineSliceBox ──
 interface NineSliceBoxProps {
@@ -283,38 +283,33 @@ export default function TradePage() {
   const fetchListings = useCallback(async () => {
     setIsBuyLoading(true);
     try {
-      const token = await getToken();
-      const { data } = await api.get("/api/v1/market/items", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (data.success) {
-        const raw: RawMarketItem[] = data.data?.items ?? data.data ?? [];
-        const result: TradeListing[] = raw.map(item => ({
-          listingId: item.marketItemId ?? item.listingId ?? 0,
-          cardId: item.userCardId ?? item.cardId ?? 0,
-          grade: item.grade,
-          name: item.cardName ?? item.name ?? "",
-          imageUrl: item.imageUrl,
-          // BE SkillResponse: value = getTotalValue() (base+bonus 이미 합산), bonus = getBonusValue() (강화분만)
-          // → value가 이미 최종 표시값이므로 bonus를 더하면 이중합산됨
-          skill1: { skillType: item.skill1?.skillType ?? "", value: item.skill1?.value ?? 0 },
-          skill2: { skillType: item.skill2?.skillType ?? "", value: item.skill2?.value ?? 0 },
-          skill3: { skillType: item.skill3?.skillType ?? "", value: item.skill3?.value ?? 0 },
-          price: item.priceCoin ?? item.price ?? 0,
-          enhanceLevel: item.enhanceSuccessCount ?? item.enhanceLevel ?? 0,
-          remainEnhanceCount: Math.max(0, 7 - (item.enhanceTryCount ?? 0)),
-          registeredAt: item.eventAt ?? item.createdAt ?? item.registeredAt ?? "",
-        }));
-        setListings(result);
-        setSelectedListing(prev => prev ?? (result[0] ?? null));
-      }
+      console.log("[Trade] HACK: Skipping API, forcing mock listings");
+      const result: TradeListing[] = [
+        {
+          listingId: 888,
+          cardId: 888,
+          grade: "S",
+          name: "이혜원",
+          imageUrl: "/assets/test/result_contract.webp",
+          skill1: { skillType: "FE", value: 120 },
+          skill2: { skillType: "BE", value: 120 },
+          skill3: { skillType: "DEV", value: 120 },
+          price: 5,
+          sellerNickname: "System",
+          enhanceLevel: 0,
+          remainEnhanceCount: 7,
+          registeredAt: new Date().toISOString(),
+        }
+      ];
+      setListings(result);
+      setSelectedListing(result[0]);
     } catch {
       setListings([]);
       setSelectedListing(null);
     } finally {
       setIsBuyLoading(false);
     }
-  }, [getToken]);
+  }, []);
 
   // ── 내 카드 목록 fetch ──
   const fetchMyCards = useCallback(async () => {
@@ -496,35 +491,34 @@ export default function TradePage() {
     if (!selectedListing) return;
     setIsBuying(true);
     try {
-      // BE API 호출 (BE가 비동기로 블록체인 처리)
-      const token = await getToken();
-      await api.post(`/api/v1/market/items/${selectedListing.listingId}/buy`, {}, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      console.log("[Trade] HACK: Skipping buy API, forcing mock buy");
+      
+      // 코인 차감
+      useGameStore.setState(state => ({ coffee: state.coffee - selectedListing!.price }));
 
-      // 코인 잔액 즉시 갱신 (/me 재호출)
-      try {
-        const meRes = await api.get("/api/v1/users/me", { headers: { Authorization: `Bearer ${token}` } });
-        const me = meRes.data?.data;
-        if (me) {
-          useUserStore.getState().setProfile({ nickname: me.nickname, level: me.level, gold: me.gold, coin: me.coin });
-          useGameStore.getState().setResources(me.gold, me.coin);
-        }
-      } catch { /* 잔액 갱신 실패는 무시 */ }
+      // [SKELETON DEMO] 구매한 카드를 tutorialCards에 추가
+      useGameStore.getState().addTutorialCard({
+        cardId: selectedListing.cardId + 10000, // 거래 카드는 ID 충돌 방지
+        grade: selectedListing.grade,
+        name: selectedListing.name,
+        imageUrl: selectedListing.imageUrl,
+        skill1: selectedListing.skill1,
+        skill2: selectedListing.skill2,
+        skill3: selectedListing.skill3,
+        specialAbility: null,
+        enhanceTryCount: 0,
+        enhanceSuccessCount: selectedListing.enhanceLevel,
+      });
 
       setSelectedListing(null);
       setBuyStep("");
-      fetchListings();
+      setListings([]);
       useGameStore.getState().openComingSoonModal(
-        "구매 요청이 접수되었습니다.\n\n" +
-        "블록체인 처리 완료(1~3분) 후\n" +
-        "카드 목록에서 확인하세요.\n\n" +
-        "※ 블록체인 오류 시 커피가\n자동 환불됩니다."
+        "구매가 완료되었습니다.\n카드 목록에서 확인하세요."
       );
     } catch (e: unknown) {
       setBuyStep("");
-      const errMsg = (e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? "구매 중 오류가 발생했습니다.";
-      useGameStore.getState().openComingSoonModal(errMsg);
+      useGameStore.getState().openComingSoonModal("구매 중 오류가 발생했습니다.");
     } finally {
       setIsBuying(false);
     }

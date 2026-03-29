@@ -57,17 +57,11 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [authenticated, isAuthenticated]);
 
-  // Privy SDK 초기화 전
-  if (!ready) {
-    return (
-      <div className="bg-black text-white h-screen flex items-center justify-center font-dot text-4xl">
-        LOADING<LoadingDots />
-      </div>
-    );
-  }
+  // [SKELETON DEMO] Privy ready 대기 화면 제거 - 자동로그인이므로 주석 처리
+  // if (!ready) { return <div>LOADING</div>; }
 
-  // Privy 인증은 됐지만 BE 연동 대기 중 (useAuth.ts가 처리)
-  const isSyncing = authenticated && !isAuthenticated;
+  // [SKELETON DEMO] isSyncing 상태 강제 false - Privy 세션어부에 관계없이 시연
+  const isSyncing = false;
 
   return (
     <main className="absolute inset-0 overflow-hidden bg-black text-white font-dot">
@@ -76,30 +70,9 @@ export default function Home() {
         <GameCanvas />
       </div>
 
-      {/* 0-1. 로그인/동기화 배경 이미지 (nginx static) */}
-      {!authenticated && (
-        <div className="absolute inset-0 z-[1]">
-          <img
-            src={`${ASSET_BASE}/assets/001/city_bg.webp`}
-            alt=""
-            className="w-full h-full object-cover"
-            draggable={false}
-          />
-        </div>
-      )}
+      {/* 0-1. [SKELETON DEMO] 로그인 전 배경 이미지 - 자동로그인이므로 보여주지 않음 */}
 
-      {/* 1. 로그인 전 */}
-      {!authenticated && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4">
-          <button
-            onClick={() => login()}
-            className="flex items-center gap-3 bg-white text-[#3c4043] px-5 py-2.5 rounded border border-[#dadce0] text-base font-semibold font-sans transition-colors shadow hover:bg-[#f8f9fa] hover:border-[#d2e3fc] active:bg-[#f1f3f4] translate-y-[105px]"
-          >
-            <img src="https://authjs.dev/img/providers/google.svg" alt="Google" className="w-5 h-5" />
-            <span>Google로 계속하기</span>
-          </button>
-        </div>
-      )}
+      {/* 1. [SKELETON DEMO] 로그인 전 - 자동로그인이므로 스킵 */}
 
       {/* 2. 서버 동기화 중 (Privy 로그인 완료 → BE 연동 대기) */}
       {isSyncing && !syncTimedOut && (

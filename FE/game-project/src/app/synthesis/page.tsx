@@ -9,7 +9,7 @@ import { SynthesisAnimationOverlay } from "./SynthesisAnimationOverlay";
 import { sendGAEvent } from "@/lib/gtag";
 import "./synthesis.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- 공용 JS 9-slice 컴포넌트 ---
 interface NineSliceBoxProps {
@@ -126,14 +126,23 @@ export default function SynthesisPage() {
   useEffect(() => { setSynthArrowDismissed(false); }, [tutorialQuestStep]);
   const [showTutorialIntro, setShowTutorialIntro] = useState(() => tutorialQuestStep === 41);
 
+  const tutorialCards = useGameStore(s => s.tutorialCards);
+
   // --- 카드 목록 상태 ---
-  const [cards, setCards] = useState<CardListItem[]>([]);
+  const [cards, setCards] = useState<CardListItem[]>(() =>
+    useGameStore.getState().tutorialCards as unknown as CardListItem[]
+  );
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(false);
   const [totalCnt, setTotalCnt] = useState<number | null>(null);
-  const [usedCardIds, setUsedCardIds] = useState<number[]>([]);
+  const [usedCardIds] = useState<number[]>([]);
+
+  // tutorialCards 변경 시 synthesis cards도 동기화
+  useEffect(() => {
+    setCards(tutorialCards as unknown as CardListItem[]);
+  }, [tutorialCards]);
 
   // --- 선택된 카드 ID 목록 (합성 슬롯) ---
   const [selectedCards, setSelectedCards] = useState<number[]>([]);
@@ -178,93 +187,13 @@ export default function SynthesisPage() {
   }, [accessToken, getAccessToken]);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
-  useEffect(() => {
-    const fetchUsedCards = async () => {
-      try {
-        const token = await getAuthToken();
-        const { data: json } = await api.get('/api/v1/cards/used', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (json.success && Array.isArray(json.data)) {
-          setUsedCardIds(json.data);
-        }
-      } catch (err) {
-        console.error('사용 중인 카드 조회 실패:', err);
-      }
-    };
-    const fetchMyListedIds = async () => {
-      try {
-        const token = await getAuthToken();
-        const { data } = await api.get("/api/v1/market/my/histories", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (data.success) {
-          const raw: any[] = data.data?.histories ?? data.data ?? [];
-          const idsArray = raw
-            .filter(item => (item.role ?? "").toUpperCase() === "SELLER")
-            .map(item => item.userCardId ?? item.cardId ?? 0)
-            .filter(id => id !== 0);
-          setListedCardIds(idsArray);
-        }
-      } catch { /* 무시 */ }
-    };
+  // [SKELETON DEMO] 카드 관련 API 호출 불필요 - tutorialCards useEffect가 처리
 
-    fetchUsedCards();
-    fetchMyListedIds();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const fetchCards = useCallback(async () => { /* no-op */ }, []);
 
-  // --- 카드 목록 조회 (cursor pagination) ---
-  const fetchCards = useCallback(async (cursor?: string | null, filterOverride?: string) => {
-    // 튜토리얼 step41: API 대신 store의 tutorialCards 사용
-    const tutState = useGameStore.getState();
-    if (tutState.tutorialQuestStep !== null) {
-      setCards(tutState.tutorialCards as unknown as CardListItem[]);
-      setIsInitialLoad(false);
-      return;
-    }
-    if (isLoading) return;
-    setIsLoading(true);
-    try {
-      const token = await getAuthToken();
-      const currentFilter = filterOverride ?? capacitySort;
-      const params: Record<string, string> = { limit: '200' };
-      if (cursor) params.cursor = cursor;
-      if (currentFilter && currentFilter !== 'ALL') {
-        params.statType = currentFilter === 'DEV' ? 'DEVOPS' : currentFilter;
-      }
-      const { data: json } = await api.get('/api/v1/cards', {
-        params,
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (json.success && json.data) {
-        const newCards: CardListItem[] = json.data.cards;
-        setCards(prev => cursor ? [...prev, ...newCards] : newCards);
-        setNextCursor(json.data.nextCursor || null);
-        setHasMore(json.data.hasMore);
-        if (json.data.totalCnt !== undefined) setTotalCnt(json.data.totalCnt);
-      }
-    } catch (err) {
-      console.error("카드 목록 조회 실패:", err);
-    } finally {
-      setIsLoading(false);
-      setIsInitialLoad(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAuthToken, capacitySort]);
-
-  // --- 초기 로드 + 필터 변경 시 리셋 후 다시 fetch ---
-  useEffect(() => {
-    setCards([]);
-    setNextCursor(null);
-    setHasMore(true);
-    setSelectedCards([]);
-    setScrollRatio(0);
-    setIsInitialLoad(true);
-    fetchCards(null, capacitySort);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capacitySort]);
+  // [SKELETON DEMO] 필터 변경 시 no-op (tutorialCards useEffect가 처리)
+  useEffect(() => { /* no-op */ }, [capacitySort]);
 
   // --- 선택된 카드의 등급 (첫 번째 카드 기준) ---
   const selectedGrade = useMemo(() => {
@@ -339,23 +268,21 @@ export default function SynthesisPage() {
       setSelectedCards([]);
       setSynthesisResult({ success: true, resultCard: resultCard as unknown as CardListItem, cost: 0 });
       useGameStore.getState().setTutorialScriptId('step41_done');
+      
+      // 데일리 미션 업데이트 (합성)
+      useGameStore.getState().incrementMissionCount('synthesis', 1);
       return;
     }
 
     if (isSynthesizing) return;
     setIsSynthesizing(true);
     try {
-      const token = await getAuthToken();
       const cost = getSynthesisCost(selectedGrade);
-      const { data: json } = await api.post(
-        '/api/v1/synthesis/attempt',
-        { cardIds: selectedCards, clientSeed: crypto.randomUUID() },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      const resData = json.data;
-      const isSuccess: boolean = resData.success;
-      // BE는 성공/실패 모두 resultCard 반환 (실패 시 같은 등급의 새 카드)
-      const resultCard: CardListItem = resData.resultCard;
+      console.log("[Synthesis] HACK: Skipping API, forcing successful synthesis result");
+
+      const isSuccess = true;
+      const { generateSynthesisCard } = await import('@/lib/tutorialData');
+      const resultCard = generateSynthesisCard() as unknown as CardListItem;
 
       // 애니메이션 시작 (실제 UI 업데이트는 onShowResult에서)
       setPendingResult({ isSuccess, resultCard, sourceGrade: selectedGrade, cost, selectedCardIds: [...selectedCards] });
@@ -388,6 +315,24 @@ export default function SynthesisPage() {
     setCards(prev => [...prev.filter(c => !selectedCardIds.includes(c.cardId)), resultCard]);
     setSelectedCards([]);
     setSynthesisResult({ success: isSuccess, resultCard, cost });
+    // [SKELETON DEMO] tutorialCards 업데이트
+    useGameStore.getState().removeTutorialCards(selectedCardIds);
+    if (isSuccess) {
+      useGameStore.getState().addTutorialCard({
+        cardId: resultCard.cardId,
+        grade: resultCard.grade,
+        name: resultCard.name,
+        imageUrl: resultCard.imageUrl,
+        skill1: resultCard.skill1,
+        skill2: resultCard.skill2,
+        skill3: resultCard.skill3,
+        specialAbility: null,
+        enhanceTryCount: 0,
+        enhanceSuccessCount: resultCard.enhanceSuccessCount,
+      });
+    }
+
+    useGameStore.getState().incrementMissionCount('synthesis', 1);
   }, [pendingResult, increaseGold]);
 
   // 애니메이션 3.9초 시점: 오버레이 닫기
@@ -468,13 +413,7 @@ export default function SynthesisPage() {
   const maxScroll = Math.max(0, gridHeight - wrapperHeight);
   const scrollOffset = scrollRatio * maxScroll;
 
-  // --- 스크롤 하단 도달 시 다음 페이지 로드 ---
-  useEffect(() => {
-    if (scrollRatio > 0.9 && hasMore && !isLoading && nextCursor) {
-      fetchCards(nextCursor);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollRatio, hasMore, isLoading, nextCursor]);
+  // [SKELETON DEMO] hasMore=false이므로 추가 로드 없음
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     if (maxScroll <= 0) return;

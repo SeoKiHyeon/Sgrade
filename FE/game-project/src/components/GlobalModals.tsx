@@ -122,78 +122,30 @@ export default function GlobalModals() {
 
   useEffect(() => {
     if (!completeQuestTrigger) return;
-    const { deskId, questId, questType } = completeQuestTrigger;
+    const { deskId, questType } = completeQuestTrigger;
     setCompleteQuestTrigger(null);
 
     const doComplete = async () => {
-      // 튜토리얼 퀘스트: questId < 0 → API 없이 처리
-      if (questId < 0) {
-        const { tutorialQuestStep: tStep, quests } = useGameStore.getState();
-        const storeQ = quests.find(q => q.id === deskId);
-        const reward = storeQ?.reward ?? 0;
-        if (reward > 0) {
-          useGameStore.getState().completeQuest(deskId); // 골드 지급 + 보상 모달
-        } else {
-          useGameStore.getState().completeQuestSilent(deskId);
-        }
-        if (tStep === 2) setTutorialScriptId('step2_done');
-        else if (tStep === 32) setTutorialScriptId('step32_done');
-        else if (tStep === 42) setTutorialQuestStep(99);
-        return;
+      // [SKELETON DEMO] API 없이 항상 로컬에서 퀘스트 완료 처리
+      console.log("[CompleteQuest] HACK: Skeleton Demo local complete, deskId:", deskId, "questType:", questType);
+      const storeState = useGameStore.getState();
+      const storeQ = storeState.quests.find(q => q.id === deskId);
+      const reward = storeQ?.reward ?? 20000;
+      if (reward > 0) {
+        storeState.completeQuest(deskId);
+      } else {
+        storeState.completeQuestSilent(deskId);
+      }
+      
+      // 데모용 메인 퀘스트 체크하여 완료 처리
+      if (questType === "MAIN") {
+        storeState.completeDemoMainQuest();
       }
 
-      // Q008(아직 완료 시간 미도달) 자동 재시도 로직
-      let retryCount = 0;
-      while (retryCount <= 5) {
-        try {
-          const token = useUserStore.getState().accessToken;
-          const res = await client.post('/api/v1/quests/complete',
-            { questId, questType },
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-          if (res.status === 200) break; // 성공
-          if (mountedRef.current) setCompleteError(true);
-          return;
-        } catch (e: any) {
-          const code = e?.response?.data?.error?.code || e?.response?.data?.errorCode;
-          if (code === 'Q008' && retryCount < 5) {
-            retryCount++;
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            continue;
-          }
-          console.error('[CompleteQuest] API error:', e);
-          if (mountedRef.current) setCompleteError(true);
-          return;
-        }
-      }
-      // 퀘스트 완료 API 성공 직후 GA 이벤트 발송 (profile 조회 성공 여부와 무관)
-      const storeQ = useGameStore.getState().quests.find(q => q.id === deskId);
-      sendGAEvent("quest_complete", {
-        quest_type: questType,
-        quest_id: questId,
-        reward_gold: storeQ?.reward ?? 0,
-      });
-
-      // 골드는 BE에서 받아서 갱신 (로컬 계산 제거 → 중복 지급 방지)
-      try {
-        const token = useUserStore.getState().accessToken;
-        const profileRes = await client.get('/api/v1/users/me', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (profileRes.data.success) {
-          useGameStore.getState().setResources(
-            profileRes.data.data.gold,
-            profileRes.data.data.coin,
-          );
-        }
-      } catch (e) {
-        console.error('[CompleteQuest] profile fetch error:', e);
-        if (mountedRef.current) {
-          setGoldSyncError(true);
-          setTimeout(() => { if (mountedRef.current) setGoldSyncError(false); }, 4000);
-        }
-      }
-      useGameStore.getState().completeQuestNoGold(deskId);
+      const tStep = useGameStore.getState().tutorialQuestStep;
+      if (tStep === 2) setTutorialScriptId('step2_done');
+      else if (tStep === 32) setTutorialScriptId('step32_done');
+      else if (tStep === 42) setTutorialQuestStep(99);
     };
 
     doComplete();

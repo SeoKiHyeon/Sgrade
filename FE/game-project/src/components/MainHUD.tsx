@@ -12,7 +12,7 @@ import AchievementModal from "./modals/AchievementModal";
 import { toggleBgm, isBgmMuted, playQuestTutorialBgm } from "./BgmPlayer";
 import TutorialStory from "./TutorialStory";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // cqw 기준: game-wrapper 너비의 1% (1280px 기준 → 12.8px = 1cqw)
 
@@ -52,6 +52,7 @@ export default function MainHUD() {
     quests,
     setMailModalOpen,
     setDailyMissionModalOpen,
+    isDemoMainQuestCompleted,
   } = useGameStore();
   const { accessToken, level: userLevel } = useUserStore();
   const [activeModal, setActiveModal] = useState<string | null>(null);
@@ -127,8 +128,12 @@ export default function MainHUD() {
     setHUDModalOpen(false);
   };
 
-  const chapterTitle = chapterNo != null ? CHAPTER_TITLES[chapterNo] ?? null : null;
-  const chapterIcon = chapterNo != null ? CHAPTER_ICONS[chapterNo] ?? "✨" : null;
+  const effChapterNo = chapterNo ?? (tutorialQuestStep !== null ? 0 : 99);
+  const effStepNo = isDemoMainQuestCompleted ? 2 : (stepNo ?? (tutorialQuestStep !== null ? Math.max(1, tutorialQuestStep) : 1));
+  const chapterTitle = isDemoMainQuestCompleted 
+    ? "특화 프로젝트 상호 평가" 
+    : (tutorialQuestStep !== null ? "튜토리얼" : (chapterNo != null ? CHAPTER_TITLES[chapterNo] ?? null : "특화 프로젝트 발표하기"));
+  const chapterIcon = tutorialQuestStep !== null ? "🌱" : (chapterNo != null ? CHAPTER_ICONS[chapterNo] ?? "✨" : "🚀");
 
   return (
     <div className="absolute left-0 right-0 pointer-events-none font-dot flex flex-col justify-between select-none" style={{ top: "var(--game-clip-y, 0px)", bottom: "var(--game-clip-y, 0px)" }}>
@@ -148,13 +153,13 @@ export default function MainHUD() {
                 style={{ paddingLeft: "0.6cqw", paddingRight: "0.6cqw", paddingTop: "0.2cqw", paddingBottom: "0.2cqw" }}>
                 {nickname || "유저"} 님
               </span>
-              {chapterNo != null && stepNo != null && chapterTitle && (
+              {effChapterNo != null && effStepNo != null && chapterTitle && (
                 <span
                   className="flex items-center gap-1 text-yellow-200 bg-black/30 rounded border border-yellow-400/50"
                   style={{ paddingLeft: "0.5cqw", paddingRight: "0.6cqw", paddingTop: "0.15cqw", paddingBottom: "0.15cqw", fontSize: "1.1cqw" }}
                 >
                   <span style={{ fontSize: "1.2cqw" }}>{chapterIcon}</span>
-                  <span className="text-yellow-300 font-bold">{userLevel}-{stepNo}</span>
+                  <span className="text-yellow-300 font-bold">{userLevel || 1}-{effStepNo}</span>
                   <span className="text-white/80">:</span>
                   <span>{chapterTitle}</span>
                 </span>
@@ -288,11 +293,7 @@ export default function MainHUD() {
           }}
           title={bgmMuted ? "BGM 켜기" : "BGM 끄기"}
         >
-          <img
-            src={`${ASSET_BASE}/assets/002/audio.webp`}
-            alt="BGM"
-            style={{ width: "4.43cqw", height: "4.43cqw", imageRendering: "pixelated" }}
-          />
+          <img src={`${ASSET_BASE}/assets/002/audio.webp`} alt="BGM" style={{ width: "2.4cqw", height: "2.4cqw", imageRendering: "pixelated" }} />
         </button>
         {/* Debug 토글 버튼 */}
         <button
@@ -308,11 +309,7 @@ export default function MainHUD() {
           }}
           title={bugsEnabled ? "버그 비활성화" : "버그 활성화"}
         >
-          <img
-            src={`${ASSET_BASE}/assets/002/debug.webp`}
-            alt="debug"
-            style={{ width: "2.48cqw", height: "2.48cqw", imageRendering: "pixelated" }}
-          />
+          <img src={`${ASSET_BASE}/assets/002/debug.webp`} alt="Debug" style={{ width: "2.4cqw", height: "2.4cqw", imageRendering: "pixelated" }} />
         </button>
       </div>
 

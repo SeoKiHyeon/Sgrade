@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 
 
@@ -110,7 +110,7 @@ export default function GameCanvas() {
                 this.load.image("bug_001", `${ASSET_BASE}/assets/002/bug_001.webp`);
                 this.load.image("bug_002", `${ASSET_BASE}/assets/002/bug_002.webp`);
                 this.load.image("goldBug", `${ASSET_BASE}/assets/002/goldBug.webp`);
-                this.load.image("hammer", `${ASSET_BASE}/assets/002/hammer.png`);
+                this.load.image("hammer", `${ASSET_BASE}/assets/002/hammer.webp`);
 
                 const sceneRef = this;
                 this.load.once('complete', () => {

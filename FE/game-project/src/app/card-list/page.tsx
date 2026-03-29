@@ -1,14 +1,10 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { usePrivy } from "@privy-io/react-auth";
-import { useUserStore } from "@/store/useUserStore";
-import api from "@/lib/axios";
 import { useGameStore } from "@/store/useGameStore";
-import { sendGAEvent } from "@/lib/gtag";
 import "./card-list.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- 공용 JS 9-slice 컴포넌트 --- 빠이빠이
 interface NineSliceBoxProps {
@@ -123,22 +119,43 @@ function sortCards(cards: CardListItem[], filter: string, order: 'desc' | 'asc')
 }
 
 export default function CardListPage() {
-  const { getAccessToken } = usePrivy();
-  const { listedCardIds, setListedCardIds } = useGameStore();
+  const { listedCardIds } = useGameStore();
+  const tutorialCards = useGameStore(s => s.tutorialCards);
 
-
-  // --- 카드 목록 상태 ---
+  // [SKELETON DEMO] tutorialCards를 CardListItem 형식으로 변환
   const [cards, setCards] = useState<CardListItem[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(true);
-  const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [totalCnt, setTotalCnt] = useState<number | null>(null);
 
-  // --- 선택 / 상세 상태 ---
+  // tutorialCards가 바뀔 때마다 cards 업데이트
+  useEffect(() => {
+    const mapped: CardListItem[] = tutorialCards.map(tc => ({
+      cardId: tc.cardId,
+      grade: tc.grade,
+      name: tc.name,
+      imageUrl: tc.imageUrl,
+      skill1: tc.skill1,
+      skill2: tc.skill2,
+      skill3: tc.skill3,
+      enhanceTryCount: tc.enhanceTryCount,
+      enhanceSuccessCount: tc.enhanceSuccessCount,
+      specialAbility: null,
+    }));
+    setCards(mapped);
+    setTotalCnt(mapped.length);
+    setIsInitialLoad(false);
+    if (mapped.length > 0 && selectedCardId === null) {
+      setSelectedCardId(mapped[0].cardId);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialCards]);
+
+  const hasMore = false;
+  const nextCursor = null;
+  const isLoading = false;
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [usedCardIds, setUsedCardIds] = useState<number[]>([]);
+  const [usedCardIds] = useState<number[]>([]);
 
   // --- 다중 해고 모드 ---
   const [isFireMode, setIsFireMode] = useState(false);
@@ -149,98 +166,10 @@ export default function CardListPage() {
   const [capacitySort, setCapacitySort] = useState<string>("ALL");
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
-  // --- 인증 토큰 ---
-  const getAuthToken = useCallback(async () => {
-    // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰
-    return useUserStore.getState().accessToken || await getAccessToken();
-  }, [getAccessToken]);
 
-  // --- 퀘스트 사용 중인 카드 조회 ---
-  useEffect(() => {
-    const fetchUsedCards = async () => {
-      try {
-        const token = await getAuthToken();
-        const { data: json } = await api.get('/api/v1/cards/used', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (json.success && Array.isArray(json.data)) {
-          setUsedCardIds(json.data);
-        }
-      } catch (err) {
-        console.error('사용 중인 카드 조회 실패:', err);
-      }
-    };
-    const fetchMyListedIds = async () => {
-      try {
-        const token = await getAuthToken();
-        const { data } = await api.get("/api/v1/market/my/histories", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (data.success) {
-          const raw: any[] = data.data?.histories ?? data.data ?? [];
-          const idsArray = raw
-            .filter(item => (item.role ?? "").toUpperCase() === "SELLER")
-            .map(item => item.userCardId ?? item.cardId ?? 0)
-            .filter(id => id !== 0);
-          setListedCardIds(idsArray);
-        }
-      } catch { /* 무시 */ }
-    };
+  // [SKELETON DEMO] 스크롤 하단 도달 시 다음 페이지 로드 불필요
+  // useEffect(제거)
 
-    fetchUsedCards();
-    fetchMyListedIds();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // --- 카드 목록 조회 (cursor pagination) ---
-  const fetchCards = useCallback(async (cursor?: string | null, filterOverride?: string) => {
-    if (isLoading) return;
-    setIsLoading(true);
-    try {
-      const token = await getAuthToken();
-      const currentFilter = filterOverride ?? capacitySort;
-      const params: Record<string, string> = { limit: '200' };
-      if (cursor) params.cursor = cursor;
-      if (currentFilter && currentFilter !== 'ALL') {
-        params.statType = currentFilter === 'DEV' ? 'DEVOPS' : currentFilter;
-      }
-      const { data: json } = await api.get('/api/v1/cards', {
-        params,
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (json.success && json.data) {
-        const newCards: CardListItem[] = json.data.cards;
-        setCards(prev => cursor ? [...prev, ...newCards] : newCards);
-        setNextCursor(json.data.nextCursor || null);
-        setHasMore(json.data.hasMore);
-        if (json.data.totalCnt !== undefined) setTotalCnt(json.data.totalCnt);
-
-        // 첫 로드 시 첫 번째 카드 자동 선택
-        if (!cursor && newCards.length > 0) {
-          setSelectedCardId(newCards[0].cardId);
-        }
-      }
-    } catch (err) {
-      console.error("카드 목록 조회 실패:", err);
-    } finally {
-      setIsLoading(false);
-      setIsInitialLoad(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAuthToken, capacitySort]);
-
-  // --- 초기 로드 + 필터 변경 시 리셋 후 다시 fetch ---
-  useEffect(() => {
-    setCards([]);
-    setNextCursor(null);
-    setHasMore(true);
-    setSelectedCardId(null);
-    setScrollRatio(0);
-    setIsInitialLoad(true);
-    fetchCards(null, capacitySort);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capacitySort]);
 
   // --- 카드 클릭 ---
   const handleCardClick = useCallback((cardId: number) => {
@@ -271,46 +200,18 @@ export default function CardListPage() {
     setConfirmBulkFire(false);
   }, []);
 
-  // --- 카드 일괄 해고 ---
+  // --- 카드 일괄 해고 [SKELETON DEMO] API 없이 tutorialCards에서제거 ---
   const handleBulkFire = useCallback(async () => {
     if (fireSelectedIds.size === 0 || isDeleting) return;
     setIsDeleting(true);
-    try {
-      const token = await getAuthToken();
-      const ids = Array.from(fireSelectedIds);
-      await api.delete('/api/v1/cards', {
-        data: { cards: ids },
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const batchSize = fireSelectedIds.size;
-      cards.filter(c => fireSelectedIds.has(c.cardId)).forEach(card => {
-        sendGAEvent("card_dismissed", {
-          card_grade: card.grade,
-          card_name: card.name,
-          skill_total: card.skill1.value + card.skill2.value + card.skill3.value,
-          skill1_type: card.skill1.skillType,
-          skill1_value: card.skill1.value,
-          skill2_type: card.skill2.skillType,
-          skill2_value: card.skill2.value,
-          skill3_type: card.skill3.skillType,
-          skill3_value: card.skill3.value,
-          enhanced: card.enhanceSuccessCount > 0 ? "yes" : "no",
-          enhance_level: card.enhanceSuccessCount,
-          batch_size: batchSize,
-        });
-      });
-      setCards(prev => prev.filter(c => !fireSelectedIds.has(c.cardId)));
-      setTotalCnt(prev => prev !== null ? prev - ids.length : null);
-      setFireSelectedIds(new Set());
-      setConfirmBulkFire(false);
-      setIsFireMode(false);
-    } catch (err) {
-      console.error('카드 일괄 삭제 실패:', err);
-    } finally {
-      setIsDeleting(false);
-    }
+    const ids = Array.from(fireSelectedIds);
+    useGameStore.getState().removeTutorialCards(ids);
+    setFireSelectedIds(new Set());
+    setConfirmBulkFire(false);
+    setIsFireMode(false);
+    setIsDeleting(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fireSelectedIds, isDeleting, getAuthToken]);
+  }, [fireSelectedIds, isDeleting]);
 
   // --- 선택된 필터 스탯 기준 오름/내림차순 정렬 ---
   const sortedCards = useMemo(() => sortCards(cards, capacitySort, sortOrder), [cards, capacitySort, sortOrder]);
@@ -344,14 +245,7 @@ export default function CardListPage() {
   const maxScroll = Math.max(0, gridHeight - wrapperHeight);
   const scrollOffset = scrollRatio * maxScroll;
 
-  // --- 스크롤 하단 도달 시 다음 페이지 로드 ---
-  useEffect(() => {
-    if (scrollRatio > 0.9 && hasMore && !isLoading && nextCursor) {
-      pendingScrollPxRef.current = scrollRatio * maxScroll;
-      fetchCards(nextCursor);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollRatio, hasMore, isLoading, nextCursor]);
+  // [SKELETON DEMO] hasMore = false 이므로 추가 로드 없음
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     if (maxScroll <= 0) return;

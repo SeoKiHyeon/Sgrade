@@ -147,9 +147,8 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
             <button
               onClick={handleUpdateNickname}
               disabled={loading}
-              className={`py-3 px-6 text-lg font-bold border-b-4 border-r-4 active:border-0 active:translate-y-1 transition-all ${
-                loading ? 'bg-slate-400 border-slate-500' : 'bg-[#6b859e] text-white border-[#3e5368]'
-              }`}
+              className={`py-3 px-6 text-lg font-bold border-b-4 border-r-4 active:border-0 active:translate-y-1 transition-all ${loading ? 'bg-slate-400 border-slate-500' : 'bg-[#6b859e] text-white border-[#3e5368]'
+                }`}
             >
               {loading ? '...' : '수정하기'}
             </button>
@@ -178,14 +177,14 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
 
         {/* === [테스트/관리자용] Privy 지갑 개인키(Private Key) 추출 버튼 === */}
         {/* 추후 필요 시 아래 주석을 해제하여 사용하세요. */}
-        <div className="flex justify-center mt-3">
+        {/* <div className="flex justify-center mt-3">
           <button
             onClick={exportWallet}
             className="w-full py-3 text-lg font-bold bg-yellow-400 text-slate-900 border-b-4 border-r-4 border-yellow-600 active:border-0 active:translate-y-1 transition-all"
           >
             내 Privy 지갑 개인키 보기
           </button>
-        </div>
+        </div> */}
       </div>
 
 
@@ -215,7 +214,7 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#8ea4b8]/80 font-dot pointer-events-auto">
           <div className="bg-[#b0c4de] p-8 border-4 border-[#6b859e] max-w-sm text-center shadow-[4px_4px_0px_#4a5d73]">
             <p className="text-slate-900 font-bold text-xl mb-8 leading-relaxed">
-              회원 탈퇴 시 재가입이 불가능합니다.<br/>탈퇴하시겠습니까?
+              회원 탈퇴 시 재가입이 불가능합니다.<br />탈퇴하시겠습니까?
             </p>
             <div className="flex gap-4">
               <button

@@ -9,7 +9,7 @@ import { EnhanceAnimationOverlay } from "./EnhanceAnimationOverlay";
 import { sendGAEvent } from "@/lib/gtag";
 import "./enhance.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 // --- 공용 JS 9-slice 컴포넌트 ---
 interface NineSliceBoxProps {
@@ -236,16 +236,14 @@ export default function EnhancePage() {
 
   // --- 카드 목록 조회 (cursor pagination) ---
   const fetchCards = useCallback(async (cursor?: string | null, filterOverride?: string) => {
-    // 튜토리얼 step31: API 대신 store의 tutorialCards 사용
+    // [SKELETON DEMO] 항상 tutorialCards 사용
     const tutState = useGameStore.getState();
-    if (tutState.tutorialQuestStep !== null) {
-      setCards(tutState.tutorialCards as unknown as CardListItem[]);
-      setIsInitialLoad(false);
-      if (tutState.tutorialCards.length > 0) {
-        setSelectedCardId(tutState.tutorialCards[0].cardId);
-      }
-      return;
+    setCards(tutState.tutorialCards as unknown as CardListItem[]);
+    setIsInitialLoad(false);
+    if (tutState.tutorialCards.length > 0) {
+      setSelectedCardId(tutState.tutorialCards[0].cardId);
     }
+    return;
     if (isLoading) return;
     setIsLoading(true);
     try {
@@ -485,6 +483,27 @@ export default function EnhancePage() {
         previousStats: { skill1: displaySkill1, skill2: displaySkill2, skill3: displaySkill3 },
       });
       setIsAnimating(true);
+      
+      // 업적: 강화 시도 카운트
+      useGameStore.getState().incrementMissionCount('enhance', 1);
+      return;
+    }
+
+    // 시연(스켈레톤) 모드 판별: 음수 카드 ID면 무조건 로컬 실패 처리
+    if (selectedListCard.cardId < 0) {
+      const cost = getEnhanceData(selectedListCard.grade).cost;
+      setPendingResult({
+        success: false,
+        cost,
+        statsAdded: { skill1: 0, skill2: 0, skill3: 0 },
+        previousStats: { skill1: displaySkill1, skill2: displaySkill2, skill3: displaySkill3 },
+      });
+      increaseGold(-cost);
+
+      // 업적: 강화 시도 카운트
+      useGameStore.getState().incrementMissionCount('enhance', 1);
+
+      setIsAnimating(true);
       return;
     }
 
@@ -525,6 +544,10 @@ export default function EnhancePage() {
         success: isSuccess ? "success" : "fail",
         cost: cost,
       });
+
+      // 업적: 강화 시도 카운트
+      useGameStore.getState().incrementMissionCount('enhance', 1);
+
       setIsAnimating(true);
     } catch (err: any) {
       const errCode = err?.response?.data?.error?.code ?? err?.response?.data?.code;
@@ -968,10 +991,9 @@ export default function EnhancePage() {
             },
           ] : undefined}
           onShowResult={() => {
-            // 튜토리얼: store에 강화 반영
-            if (useGameStore.getState().tutorialQuestStep === 31) {
+            // [SKELETON DEMO] 성공 시에만 tutorialCards에 강화 반영
+            if (pendingResult.success) {
               useGameStore.getState().enhanceTutorialCard(selectedListCard.cardId);
-              setCards(useGameStore.getState().tutorialCards as unknown as CardListItem[]);
             }
 
             // 애니메이션 진행 중(3.5초 지점) 카드 왼쪽 슬라이드와 함께 실제 상태 반영 & 결과 모달 표출

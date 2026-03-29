@@ -11,7 +11,7 @@ export interface TutorialCard {
   enhanceSuccessCount: number;
 }
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 function randStat() { return Math.floor(Math.random() * 3) + 3; }
 
@@ -35,16 +35,39 @@ export function generateTutorialCard(drawIndex: number): TutorialCard {
 export function generateSynthesisCard(): TutorialCard {
   return {
     cardId: -100,
-    grade: 'C',
-    name: '오하린',
-    imageUrl: `${ASSET_BASE}/assets/cards/cRank/C_9.webp`,
-    skill1: { skillType: 'DESIGN', value: 30 },
-    skill2: { skillType: 'DBA', value: 30 },
-    skill3: { skillType: 'INF', value: 30 },
+    grade: 'S',
+    name: '재드래곤',
+    imageUrl: `/assets/test/result_synthesis.webp`,
+    skill1: { skillType: 'DESIGN', value: 95 },
+    skill2: { skillType: 'DBA', value: 90 },
+    skill3: { skillType: 'DEVOPS', value: 85 },
     specialAbility: null,
     enhanceTryCount: 0,
     enhanceSuccessCount: 0,
   };
+}
+
+// 시연용 초기 카드 5장 (a3 제외)
+export function createInitialDemoCards(): TutorialCard[] {
+  const demoCards = [
+    { id: -201, file: 'a1', name: '김수미', grade: 'A', s1: { skillType: 'FE', value: 105 }, s2: { skillType: 'BE', value: 80 }, s3: { skillType: 'AI', value: 75 } },
+    { id: -202, file: 'a2', name: '서기현', grade: 'A', s1: { skillType: 'BE', value: 105 }, s2: { skillType: 'DBA', value: 82 }, s3: { skillType: 'FE', value: 70 } },
+    { id: -204, file: 'a4', name: '이수진', grade: 'A', s1: { skillType: 'DESIGN', value: 86 }, s2: { skillType: 'FE', value: 80 }, s3: { skillType: 'DBA', value: 74 } },
+    { id: -205, file: 'a5', name: '엄송현', grade: 'A', s1: { skillType: 'DEVOPS', value: 105 }, s2: { skillType: 'BE', value: 83 }, s3: { skillType: 'AI', value: 77 } },
+    { id: -206, file: 'a6', name: '박준혁', grade: 'A', s1: { skillType: 'DBA', value: 87 }, s2: { skillType: 'DEVOPS', value: 81 }, s3: { skillType: 'BE', value: 76 } },
+  ];
+  return demoCards.map(c => ({
+    cardId: c.id,
+    grade: c.grade,
+    name: c.name,
+    imageUrl: `${ASSET_BASE}/assets/test/${c.file}.webp`,
+    skill1: c.s1,
+    skill2: c.s2,
+    skill3: c.s3,
+    specialAbility: null,
+    enhanceTryCount: 0,
+    enhanceSuccessCount: 0,
+  }));
 }
 
 export interface TutorialQuestDef {

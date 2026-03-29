@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { usePrivy } from "@privy-io/react-auth";
-import client from "@/lib/axios";
+import { useState } from "react";
+import { useGameStore } from "@/store/useGameStore";
 
 interface RankingModalProps {
   onClose: () => void;
@@ -10,46 +9,67 @@ interface RankingModalProps {
 
 type TabType = "GOLD" | "STATS" | "CARD";
 
+// [SKELETON DEMO] 더미 랭킹 데이터
+const DUMMY_GOLD_RANKINGS = [
+  { rank: 1, nickname: '전설의개발자', gold: 9850000 },
+  { rank: 2, nickname: '스타트업킹', gold: 7320000 },
+  { rank: 3, nickname: '풀스택마스터', gold: 6540000 },
+  { rank: 4, nickname: '코딩머신123', gold: 4980000 },
+  { rank: 5, nickname: '나는S급이다', gold: 3720000 },
+  { rank: 6, nickname: '개발자지망생', gold: 2650000 },
+  { rank: 7, nickname: '밤샘코더', gold: 1830000 },
+  { rank: 8, nickname: '배포왕', gold: 1420000 },
+  { rank: 9, nickname: '버그헌터', gold: 980000 },
+  { rank: 10, nickname: '주니어개발러', gold: 620000 },
+];
+
+const DUMMY_STATS_RANKINGS = [
+  { rank: 1, nickname: '전설의개발자', statTotal: 4820 },
+  { rank: 2, nickname: '풀스택마스터', statTotal: 4350 },
+  { rank: 3, nickname: '스타트업킹', statTotal: 3980 },
+  { rank: 4, nickname: '나는S급이다', statTotal: 3510 },
+  { rank: 5, nickname: '코딩머신123', statTotal: 3120 },
+  { rank: 6, nickname: '배포왕', statTotal: 2740 },
+  { rank: 7, nickname: '밤샘코더', statTotal: 2380 },
+  { rank: 8, nickname: '버그헌터', statTotal: 1950 },
+  { rank: 9, nickname: '개발자지망생', statTotal: 1620 },
+  { rank: 10, nickname: '주니어개발러', statTotal: 1240 },
+];
+
+const DUMMY_CARD_RANKINGS = [
+  { rank: 1, nickname: '전설의개발자', sCount: 8, aCount: 15 },
+  { rank: 2, nickname: '나는S급이다', sCount: 6, aCount: 18 },
+  { rank: 3, nickname: '풀스택마스터', sCount: 5, aCount: 20 },
+  { rank: 4, nickname: '스타트업킹', sCount: 4, aCount: 16 },
+  { rank: 5, nickname: '코딩머신123', sCount: 3, aCount: 14 },
+  { rank: 6, nickname: '배포왕', sCount: 2, aCount: 17 },
+  { rank: 7, nickname: '밤샘코더', sCount: 2, aCount: 12 },
+  { rank: 8, nickname: '버그헌터', sCount: 1, aCount: 10 },
+  { rank: 9, nickname: '개발자지망생', sCount: 0, aCount: 8 },
+  { rank: 10, nickname: '주니어개발러', sCount: 0, aCount: 6 },
+];
+
 export default function RankingModal({ onClose }: RankingModalProps) {
   const [activeTab, setActiveTab] = useState<TabType>("GOLD");
-  const [rankings, setRankings] = useState<any[]>([]);
-  const [myRanking, setMyRanking] = useState<any | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { getAccessToken } = usePrivy();
+  const nickname = useGameStore(s => s.nickname);
 
-  useEffect(() => {
-    const fetchRankings = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const token = await getAccessToken();
+  // [SKELETON DEMO] 탭에 따라 더미 데이터 반환
+  const rankings =
+    activeTab === "GOLD" ? DUMMY_GOLD_RANKINGS :
+    activeTab === "STATS" ? DUMMY_STATS_RANKINGS :
+    DUMMY_CARD_RANKINGS;
 
-        let endpoint = "";
-        if (activeTab === "GOLD") endpoint = "/api/v1/rankings/gold";
-        else if (activeTab === "STATS") endpoint = "/api/v1/rankings/cards/stat-total";
-        else if (activeTab === "CARD") endpoint = "/api/v1/rankings/cards/grade-count";
-
-        const response = await client.get(endpoint, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        if (response.data.success) {
-          setRankings(response.data.data.topRankings ?? []);
-          setMyRanking(response.data.data.myRanking ?? null);
-        } else {
-          setError(response.data.error?.message || "랭킹 정보를 가져오는데 실패했습니다.");
-        }
-      } catch (err: any) {
-        console.error("Fetch rankings failed:", err);
-        setError("서버 오류가 발생했습니다.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRankings();
-  }, [activeTab]);
+  // 내 순위: 닉네임 기준으로 더미 데이터에서 탐색, 없으면 마지막 순위 밑에 표시
+  const myRanking = (() => {
+    if (!nickname) return null;
+    const found = rankings.find(r => r.nickname === nickname);
+    if (found) return found;
+    return activeTab === "GOLD"
+      ? { rank: rankings.length + 1, nickname, gold: 100000 }
+      : activeTab === "STATS"
+      ? { rank: rankings.length + 1, nickname, statTotal: 0 }
+      : { rank: rankings.length + 1, nickname, sCount: 0, aCount: 6 };
+  })();
 
   const renderRankingItem = (item: any, isMe = false) => {
     const rankLabel = item.rank <= 3 ? ['🥇', '🥈', '🥉'][item.rank - 1] : `${item.rank}위`;
@@ -124,31 +144,16 @@ export default function RankingModal({ onClose }: RankingModalProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto bg-[#8ea4b8] border-2 border-[#6b859e] p-4 pr-6 custom-scrollbar">
-          {loading ? (
-            <div className="h-full flex items-center justify-center flex-col gap-4">
-              <div className="w-12 h-12 border-4 border-white border-t-yellow-400 rounded-full animate-spin" />
-              <p className="text-white text-base animate-pulse">불러오는 중...</p>
-            </div>
-          ) : error ? (
-            <div className="h-full flex items-center justify-center text-red-600 text-base bg-red-100/50 border-2 border-red-400 p-4">
-              {error}
-            </div>
-          ) : rankings.length > 0 ? (
-            <>
-              {rankings.map((item) => renderRankingItem(item))}
-              {myRanking && (
-                <>
-                  <div className="border-t-2 border-dashed border-white/60 my-3" />
-                  <p className="text-white/80 text-xs mb-2">내 순위</p>
-                  {renderRankingItem(myRanking, true)}
-                </>
-              )}
-            </>
-          ) : (
-            <div className="h-full flex items-center justify-center text-slate-700 text-base">
-              랭킹 데이터가 없습니다.
-            </div>
-          )}
+          <>
+            {rankings.map((item) => renderRankingItem(item))}
+            {myRanking && (
+              <>
+                <div className="border-t-2 border-dashed border-white/60 my-3" />
+                <p className="text-white/80 text-xs mb-2">내 순위</p>
+                {renderRankingItem(myRanking, true)}
+              </>
+            )}
+          </>
         </div>
       </div>
     </div>
