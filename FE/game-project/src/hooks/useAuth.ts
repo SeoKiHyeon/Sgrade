@@ -55,7 +55,7 @@ export const useAuth = () => {
     console.log("[Auth] HACK: Skeleton Demo Auto Mock Login - resetting all state");
     // 매 새로고침마다 완전히 초기화
     useGameStore.setState({
-      gold: 300000,
+      gold: 500000,
       coffee: 0,
       nickname: '최수원',
       gameStatus: 'IDLE',
@@ -81,7 +81,7 @@ export const useAuth = () => {
       questFetchTrigger: null,
     });
     setAuth("dummy-token", { isNewUser: false, nickname: '최수원' });
-    setProfile({ nickname: '최수원', level: 1, gold: 300000, coin: 0 });
+    setProfile({ nickname: '최수원', level: 1, gold: 500000, coin: 0 });
     router.push('/');
     isprocessing.current = false;
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 
+export const dynamic = 'force-static';
+
 const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 export default function manifest(): MetadataRoute.Manifest {

@@ -182,9 +182,8 @@ export function GachaRevealCard({ card, revealDelay, statFontSize = 12, instantR
       ];
     } else if (grade === 'A') {
       timersRef.current = [
-        setTimeout(() => setPhase('pre'), revealDelay),
-        setTimeout(() => setPhase('flipping'), revealDelay + 600),
-        setTimeout(() => setPhase('revealed'), revealDelay + 1200),
+        setTimeout(() => setPhase('flipping'), revealDelay),
+        setTimeout(() => setPhase('revealed'), revealDelay + 600),
       ];
     } else {
       timersRef.current = [
@@ -206,11 +205,9 @@ export function GachaRevealCard({ card, revealDelay, statFontSize = 12, instantR
     grade === 'A' ? 'transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)' :
     'transform 0.5s ease-in-out';
 
-  const preBoxShadow = isPre
-    ? grade === 'S' ? '0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.3)'
-    : grade === 'A' ? '0 0 20px rgba(133,193,233,0.5), 0 0 40px rgba(133,193,233,0.2)'
-    : '2px 2px 0 rgba(0,0,0,0.5)'
-    : '2px 2px 0 rgba(0,0,0,0.5)';
+  const preBoxShadow = isPre && grade === 'S'
+    ? '0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.3)'
+    : 'none';
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', perspective: '800px', overflow: 'visible' }}>
@@ -250,15 +247,6 @@ export function GachaRevealCard({ card, revealDelay, statFontSize = 12, instantR
         }} />
       )}
 
-      {/* A-grade blue flash on flip */}
-      {grade === 'A' && (phase === 'flipping' || isRevealed) && (
-        <div style={{
-          position: 'absolute', top: -12, left: -12, right: -12, bottom: -12,
-          pointerEvents: 'none', zIndex: 20, borderRadius: 12,
-          background: 'radial-gradient(circle, rgba(133,193,233,0.4) 0%, rgba(133,193,233,0) 70%)',
-          animation: 'grcAFlash 0.6s ease-out forwards',
-        }} />
-      )}
 
       {/* S-grade persistent idle glow (특수능력: 무지개, 일반: 황금) */}
       {grade === 'S' && isRevealed && (
@@ -288,13 +276,12 @@ export function GachaRevealCard({ card, revealDelay, statFontSize = 12, instantR
           backfaceVisibility: 'hidden',
           boxShadow: preBoxShadow,
           transition: 'box-shadow 0.3s',
-          overflow: 'hidden',
         }}>
           <img
-            src="/assets/006/portfolio_000.webp"
+            src="/assets/006/portfolio_000_new.webp"
             alt="card back"
             draggable={false}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated', display: 'block' }}
+            style={{ width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', display: 'block' }}
           />
 
           {/* S-grade: pulsing border during pre (특수능력: 무지개, 일반: 황금) */}
@@ -305,14 +292,6 @@ export function GachaRevealCard({ card, revealDelay, statFontSize = 12, instantR
               animation: card.specialAbility
                 ? 'grcRainbowBorderPulse 0.6s ease-in-out infinite'
                 : 'grcSBorderPulse 0.4s ease-in-out infinite alternate',
-            }} />
-          )}
-          {/* A-grade: pulsing blue border during pre */}
-          {isPre && grade === 'A' && (
-            <div style={{
-              position: 'absolute', inset: -3, pointerEvents: 'none',
-              border: '3px solid rgba(133,193,233,0.7)',
-              animation: 'grcABorderPulse 0.3s ease-in-out infinite alternate',
             }} />
           )}
         </div>

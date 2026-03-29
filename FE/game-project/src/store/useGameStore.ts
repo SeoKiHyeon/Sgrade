@@ -130,7 +130,7 @@ export const useGameStore = create<GameState>()(
   persist(
     (set) => ({
   score: 0,
-  gold: 100000,
+  gold: 500000,
   coffee: 0,
   nickname: '',
   walletAddress: null,
