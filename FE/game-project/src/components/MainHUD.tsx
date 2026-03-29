@@ -12,7 +12,8 @@ import AchievementModal from "./modals/AchievementModal";
 import { toggleBgm, isBgmMuted, playQuestTutorialBgm } from "./BgmPlayer";
 import TutorialStory from "./TutorialStory";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // cqw 기준: game-wrapper 너비의 1% (1280px 기준 → 12.8px = 1cqw)
 

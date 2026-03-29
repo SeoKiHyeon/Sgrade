@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // 시간대 → BGM 트랙 URL 계산 (GameCanvas와 동일한 기준)
 // 오전/낮  (08:00~16:59): 7번.mp3
@@ -11,11 +12,14 @@ const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 function getTrackUrl(): string {
   const hour = new Date().getHours();
   if (hour >= 8 && hour < 17) {
-    return `${ASSET_BASE}/assets/7%EB%B2%88.mp3`;
+    return `${ASSET_BASE}/assets/bgm_day.mp3`;
+
   } else if ((hour >= 6 && hour < 8) || (hour >= 17 && hour < 19)) {
-    return `${ASSET_BASE}/assets/%EC%A0%80%EB%85%81.mp3`; // 저녁.mp3
+    return `${ASSET_BASE}/assets/bgm_evening.mp3`; // 저녁.mp3
+
   } else {
-    return `${ASSET_BASE}/assets/%EB%B0%A4.mp3`; // 밤.mp3
+    return `${ASSET_BASE}/assets/bgm_night.mp3`; // 밤.mp3
+
   }
 }
 

@@ -9,7 +9,8 @@ import { EnhanceAnimationOverlay } from "./EnhanceAnimationOverlay";
 import { sendGAEvent } from "@/lib/gtag";
 import "./enhance.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // --- 공용 JS 9-slice 컴포넌트 ---
 interface NineSliceBoxProps {
@@ -250,7 +251,8 @@ export default function EnhancePage() {
       const token = await getAuthToken();
       const currentFilter = filterOverride ?? capacitySort;
       const params: Record<string, string> = { limit: '200' };
-      if (cursor) params.cursor = cursor;
+      if (cursor) params.cursor = cursor as string;
+
       if (currentFilter && currentFilter !== 'ALL') {
         params.statType = currentFilter === 'DEV' ? 'DEVOPS' : currentFilter;
       }

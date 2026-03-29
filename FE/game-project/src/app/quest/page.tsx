@@ -11,7 +11,8 @@ import { sendGAEvent } from "@/lib/gtag";
 import { TUTORIAL_QUEST_2, TUTORIAL_QUEST_3, TUTORIAL_QUEST_4 } from "@/lib/tutorialData";
 import "./quest.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // --- API 응답 인터페이스 ---
 interface MainQuestData {
@@ -1311,16 +1312,16 @@ export default function QuestPage() {
   // --- 서브 퀘스트 목록 조회 ---
   const fetchSubQuests = useCallback(async () => {
     const SUB_QUEST_DEFS = [
-      { t: "프론트엔드 아키텍처 설계", d: "서비스 화면 개발을 위한 효율적인 구조를 설계해야 합니다.", s1: "FE", s2: "DESIGN" },
-      { t: "데이터베이스 스키마 및 API 설계", d: "안정적인 통신과 데이터 보관을 위한 백엔드 구조를 설계해야 합니다.", s1: "BE", s2: "DBA" },
-      { t: "CI/CD 파이프라인 구축 및 테스팅", d: "자동화된 배포 시스템을 완성하고 버그가 없는지 테스트해야 합니다.", s1: "DEVOPS", s2: "BE" },
-      { t: "랜딩 페이지 퍼블리싱", d: "제공된 피그마 디자인을 바탕으로 반응형 랜딩 페이지를 구현합니다.", s1: "FE", s2: "DESIGN" },
-      { t: "소셜 로그인 연동", d: "사용자 편의를 위해 소셜 로그인(구글, 카카오 등) 및 인증 로직을 구현합니다.", s1: "BE", s2: "FE" },
-      { t: "인메모리 캐싱 도입", d: "서버의 응답 속도를 높이기 위해 Redis 캐싱을 도입하여 병목을 줄입니다.", s1: "BE", s2: "DBA" },
-      { t: "에셋 최적화 및 PWA 적용", d: "모바일 환경에서도 쾌적하게 동작하도록 리소스를 최적화하고 PWA를 도입해야 합니다.", s1: "FE", s2: "DEVOPS" },
-      { t: "실시간 알림 소켓 연결", d: "사용자가 실시간으로 알림을 받을 수 있도록 웹소켓 서버를 구축합니다.", s1: "BE", s2: "FE" },
-      { t: "대규모 트래픽 부하 테스트", d: "출시 전 서버가 대량의 접속자를 버틸 수 있는지 스트레스 테스트를 진행합니다.", s1: "DEVOPS", s2: "BE" },
-      { t: "최종 프로젝트 발표 준비", d: "개발된 프로덕트를 정리하고 시연을 위한 최종 스크립트를 작성합니다.", s1: "DESIGN", s2: "FE" }
+      { t: "프론트엔드 아키텍처 설계", d: "서비스 화면 개발을 위한 효율적인 구조를 설계해야 합니다.", s1: "FE", s2: "DESIGN", s3: "BE" },
+      { t: "데이터베이스 스키마 및 API 설계", d: "안정적인 통신과 데이터 보관을 위한 백엔드 구조를 설계해야 합니다.", s1: "BE", s2: "DBA", s3: "DEVOPS" },
+      { t: "CI/CD 파이프라인 구축 및 테스팅", d: "자동화된 배포 시스템을 완성하고 버그가 없는지 테스트해야 합니다.", s1: "DEVOPS", s2: "BE", s3: "FE" },
+      { t: "랜딩 페이지 퍼블리싱", d: "제공된 피그마 디자인을 바탕으로 반응형 랜딩 페이지를 구현합니다.", s1: "FE", s2: "DESIGN", s3: "BE" },
+      { t: "소셜 로그인 연동", d: "사용자 편의를 위해 소셜 로그인(구글, 카카오 등) 및 인증 로직을 구현합니다.", s1: "BE", s2: "FE", s3: "DBA" },
+      { t: "인메모리 캐싱 도입", d: "서버의 응답 속도를 높이기 위해 Redis 캐싱을 도입하여 병목을 줄입니다.", s1: "BE", s2: "DBA", s3: "DEVOPS" },
+      { t: "에셋 최적화 및 PWA 적용", d: "모바일 환경에서도 쾌적하게 동작하도록 리소스를 최적화하고 PWA를 도입해야 합니다.", s1: "FE", s2: "DEVOPS", s3: "DESIGN" },
+      { t: "실시간 알림 소켓 연결", d: "사용자가 실시간으로 알림을 받을 수 있도록 웹소켓 서버를 구축합니다.", s1: "BE", s2: "FE", s3: "DEVOPS" },
+      { t: "대규모 트래픽 부하 테스트", d: "출시 전 서버가 대량의 접속자를 버틸 수 있는지 스트레스 테스트를 진행합니다.", s1: "DEVOPS", s2: "BE", s3: "DBA" },
+      { t: "최종 프로젝트 발표 준비", d: "개발된 프로덕트를 정리하고 시연을 위한 최종 스크립트를 작성합니다.", s1: "DESIGN", s2: "FE", s3: "BE" }
     ];
 
     const quests: Quest[] = SUB_QUEST_DEFS.map((def, i) => ({
@@ -1330,7 +1331,7 @@ export default function QuestPage() {
       difficulty: (i % 3) + 1,
       requiredSkillType1: def.s1, requiredSkillValue1: 50 + i * 5,
       requiredSkillType2: def.s2, requiredSkillValue2: 50 + i * 5,
-      requiredSkillType3: "", requiredSkillValue3: 0,
+      requiredSkillType3: def.s3, requiredSkillValue3: 30 + i * 3,
       durationMinutes: 1,
       cardSlotCount: 3,
       rewardGold: 5000 + i * 1000,

@@ -25,7 +25,8 @@ interface GachaRevealCardProps {
   instantReveal?: boolean;
 }
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // --- Helpers ---
 function displaySkillType(type: string): string {

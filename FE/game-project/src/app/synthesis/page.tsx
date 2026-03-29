@@ -9,7 +9,8 @@ import { SynthesisAnimationOverlay } from "./SynthesisAnimationOverlay";
 import { sendGAEvent } from "@/lib/gtag";
 import "./synthesis.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // --- 공용 JS 9-slice 컴포넌트 ---
 interface NineSliceBoxProps {

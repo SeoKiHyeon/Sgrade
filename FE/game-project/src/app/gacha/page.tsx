@@ -10,7 +10,8 @@ import "./gacha.css";
 import api from "@/lib/axios";
 import { generateTutorialCard } from "@/lib/tutorialData";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // --- Types ---
 type TabType = 'flyer' | 'fair' | 'public';

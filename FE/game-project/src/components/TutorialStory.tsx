@@ -3,7 +3,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { pauseGameBgm, playTutorialBgm, fadeTutorialBgmOut } from './BgmPlayer';
 import { useGameStore } from '@/store/useGameStore';
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 interface DialogLine {
   text: string;

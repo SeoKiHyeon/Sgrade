@@ -11,7 +11,8 @@ export interface TutorialCard {
   enhanceSuccessCount: number;
 }
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from './constants';
+
 
 function randStat() { return Math.floor(Math.random() * 3) + 3; }
 
@@ -38,9 +39,10 @@ export function generateSynthesisCard(): TutorialCard {
     grade: 'S',
     name: '재드래곤',
     imageUrl: `/assets/test/result_synthesis.webp`,
-    skill1: { skillType: 'DESIGN', value: 95 },
-    skill2: { skillType: 'DBA', value: 90 },
-    skill3: { skillType: 'DEVOPS', value: 85 },
+    skill1: { skillType: 'DESIGN', value: 110 },
+    skill2: { skillType: 'DBA', value: 110 },
+    skill3: { skillType: 'DEVOPS', value: 110 },
+
     specialAbility: null,
     enhanceTryCount: 0,
     enhanceSuccessCount: 0,

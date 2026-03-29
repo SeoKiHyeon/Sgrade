@@ -8,7 +8,8 @@ import api from "@/lib/axios";
 // useTrade (직접 온체인 호출) 제거 — BE가 비동기로 블록체인 처리
 import "./trade.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // ── NineSliceBox ──
 interface NineSliceBoxProps {

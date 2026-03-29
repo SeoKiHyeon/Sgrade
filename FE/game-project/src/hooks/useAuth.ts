@@ -1,64 +1,28 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import { usePrivy, useIdentityToken } from '@privy-io/react-auth';
 import { useUserStore } from '@/store/useUserStore';
 import { useGameStore } from '@/store/useGameStore';
-import client from '@/lib/axios';
-import { setTokenRefresher } from '@/lib/axios';
-import { useRouter } from 'next/navigation';
-import { sendGAEvent } from '@/lib/gtag';
 import { createInitialDemoCards } from '@/lib/tutorialData';
 
+/**
+ * [SKELETON DEMO] Privy / BE 인증 완전 제거.
+ * 마운트 즉시 mock 유저로 세팅하고 게임을 PLAYING 상태로 전환한다.
+ */
 export const useAuth = () => {
-  const { ready, authenticated, user, getAccessToken } = usePrivy();
-  const { identityToken } = useIdentityToken();
-  const { setAuth, setProfile, clearUser, updateAccessToken, isAuthenticated } = useUserStore();
-  const router = useRouter();
-  const isprocessing = useRef(false);
+  const { setAuth, setProfile } = useUserStore();
+  const initDone = useRef(false);
 
-  // Axios 인터셉터에 토큰 갱신 함수 등록
   useEffect(() => {
-    setTokenRefresher(getAccessToken);
-    return () => setTokenRefresher(null);
-  }, [getAccessToken]);
+    if (initDone.current) return;
+    initDone.current = true;
 
-  // 30분마다 토큰 사전 갱신 (방치형 게임 세션 유지)
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const REFRESH_INTERVAL = 30 * 60 * 1000; // 30분
-    const id = setInterval(async () => {
-      try {
-        const newToken = await getAccessToken();
-        if (newToken) updateAccessToken(newToken);
-      } catch {
-        // 갱신 실패 시 인터셉터가 다음 요청에서 처리
-      }
-    }, REFRESH_INTERVAL);
-    return () => clearInterval(id);
-  }, [isAuthenticated, getAccessToken, updateAccessToken]);
-
-  // Problem 3: 토큰 준비 상태 디버그 로그
-  useEffect(() => {
-    console.log('[Auth] state check:', {
-      ready,
-      authenticated,
-      isAuthenticated,
-      hasIdentityToken: !!identityToken,
-      hasUser: !!user,
-    });
-  }, [ready, authenticated, isAuthenticated, identityToken, user]);
-
-  // [SKELETON DEMO] Privy 로그인 없이 즉시 mock 로그인
-  useEffect(() => {
-    isprocessing.current = true;
-    console.log("[Auth] HACK: Skeleton Demo Auto Mock Login - resetting all state");
-    // 매 새로고침마다 완전히 초기화
+    // 게임 상태 초기화 + 즉시 PLAYING
     useGameStore.setState({
       gold: 500000,
       coffee: 0,
       nickname: '최수원',
-      gameStatus: 'IDLE',
+      gameStatus: 'PLAYING',
       quests: [
         { id: 0, status: 'IDLE', isLocked: false, endTime: null, endAt: null, reward: 20000, title: '', questId: null, questType: null, requiredLevel: 0, unlockCostGold: 50000 },
         { id: 1, status: 'IDLE', isLocked: true,  endTime: null, endAt: null, reward: 20000, title: '', questId: null, questType: null, requiredLevel: 2, unlockCostGold: 50000 },
@@ -80,12 +44,11 @@ export const useAuth = () => {
       completeQuestTrigger: null,
       questFetchTrigger: null,
     });
+
     setAuth("dummy-token", { isNewUser: false, nickname: '최수원' });
     setProfile({ nickname: '최수원', level: 1, gold: 500000, coin: 0 });
-    router.push('/');
-    isprocessing.current = false;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { authenticated, user };
+  return { authenticated: true, user: null };
 };

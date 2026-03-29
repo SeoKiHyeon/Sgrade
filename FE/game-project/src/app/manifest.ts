@@ -2,7 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export const dynamic = 'force-static';
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL;
+import { ASSET_BASE } from "@/lib/constants";
+
+
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

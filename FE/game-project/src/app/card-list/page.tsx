@@ -4,7 +4,8 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import "./card-list.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { ASSET_BASE } from "@/lib/constants";
+
 
 // --- 공용 JS 9-slice 컴포넌트 --- 빠이빠이
 interface NineSliceBoxProps {
