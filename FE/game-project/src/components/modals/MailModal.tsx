@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useUserStore } from "@/store/useUserStore";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
@@ -52,7 +51,6 @@ function formatDate(dateStr: string): string {
 }
 
 export default function MailModal({ onClose }: MailModalProps) {
-  const { getAccessToken } = usePrivy();
   const { accessToken } = useUserStore();
 
   const [mails, setMails] = useState<MailItem[]>([]);
@@ -60,8 +58,8 @@ export default function MailModal({ onClose }: MailModalProps) {
   const [resultMsg, setResultMsg] = useState("");
 
   const getToken = useCallback(
-    async () => accessToken || await getAccessToken(),
-    [accessToken, getAccessToken],
+    async () => accessToken,
+    [accessToken],
   );
 
   const fetchMails = useCallback(async () => {

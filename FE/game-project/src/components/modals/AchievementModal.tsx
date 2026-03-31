@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useUserStore } from "@/store/useUserStore";
-import { useTokenBalance } from "@/hooks/useTokenBalance";
 import api from "@/lib/axios";
 
 interface AchievementModalProps {
@@ -48,17 +46,15 @@ function sortMissions(list: MissionItem[]): MissionItem[] {
 }
 
 export default function AchievementModal({ onClose }: AchievementModalProps) {
-  const { getAccessToken } = usePrivy();
   const { accessToken } = useUserStore();
-  const { refetch: refetchCff } = useTokenBalance();
 
   const [status, setStatus] = useState<DailyMissionStatus | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [rewardMsg, setRewardMsg] = useState("");
 
   const getToken = useCallback(
-    async () => accessToken || await getAccessToken(),
-    [accessToken, getAccessToken],
+    async () => accessToken,
+    [accessToken],
   );
 
   // ── 미션(업적) 목록 조회 ──
@@ -107,10 +103,7 @@ export default function AchievementModal({ onClose }: AchievementModalProps) {
         ),
       } : prev);
 
-      setRewardMsg(`${rewardToken} 커피 보상이 신청되었습니다.\n블록체인 처리 후 우편함으로 지급됩니다.`);
-
-      // HUD 커피 잔액 갱신 시도
-      refetchCff();
+      setRewardMsg(`${rewardToken} 커피 보상이 신청되었습니다.\n우편함으로 지급됩니다.`);
     } catch (e: unknown) {
       const code = (e as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error?.code;
       if (code === "DM002") {
