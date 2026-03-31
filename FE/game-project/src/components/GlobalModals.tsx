@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { usePrivy } from "@privy-io/react-auth";
+import { signOut } from "next-auth/react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 import client from "@/lib/axios";
@@ -34,7 +34,6 @@ export default function GlobalModals() {
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; }, []);
   const levelUpCalledRef = useRef(false);
-  const { logout: privyLogout } = usePrivy();
   const {
     comingSoonModal, closeComingSoonModal,
     activeRewardModal, closeRewardModal,
@@ -87,7 +86,7 @@ export default function GlobalModals() {
     setSessionExpiredModal(false);
     clearUser();
     gameLogout();
-    await privyLogout();
+    await signOut({ redirect: false });
     router.push('/');
   };
 

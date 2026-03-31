@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import { GachaRevealCard } from "./GachaRevealCard";
 import { GachaAnimationOverlay } from "./GachaAnimationOverlay";
@@ -171,7 +170,6 @@ export default function GachaPage() {
   const [gachaArrowDismissed, setGachaArrowDismissed] = useState(false);
   // tutorialQuestStep 변경 시 화살표 재표시
   useEffect(() => { setGachaArrowDismissed(false); }, [tutorialQuestStep, tutorialGachaCount]);
-  const { getAccessToken } = usePrivy();
   const [drawnCards, setDrawnCards] = useState<GachaCardResult[]>([]);
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null);
   const [isPulling, setIsPulling] = useState(false);
@@ -183,9 +181,7 @@ export default function GachaPage() {
   const canPull1 = true;
   const canPull10 = true;
 
-  const getAuthToken = useCallback(async () => {
-    return accessToken || await getAccessToken();
-  }, [accessToken, getAccessToken]);
+  const getAuthToken = useCallback(async () => accessToken, [accessToken]);
 
   // --- 뽑기 API 호출 ---
   const handlePull = async (count: 1 | 10) => {

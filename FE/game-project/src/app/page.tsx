@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { usePrivy } from "@privy-io/react-auth";
+import { useSession, signIn, signOut } from "next-auth/react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 
@@ -21,17 +21,16 @@ const MainHUD = dynamic(() => import("@/components/MainHUD"), { ssr: false });
 const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function Home() {
-  const { login, logout, authenticated, ready } = usePrivy();
+  const { status } = useSession();
+  const authenticated = status === 'authenticated';
+  const ready = status !== 'loading';
   const { isAuthenticated, isNewUser, nickname } = useUserStore();
   const { gameStatus, setNickname, startGame, setGameStatus, isHUDModalOpen, setTutorialActive, setTutorialIsNewUser } = useGameStore();
   const [syncTimedOut, setSyncTimedOut] = useState(false);
 
-  // Problem 1: 인증 완료 시 게임 상태 동기화 (useUserStore 기준)
   useEffect(() => {
-    // 우리 서비스 인증 완료 + 기존 유저 → 게임 시작
     if (isAuthenticated && isNewUser === false && gameStatus !== 'PLAYING') {
       if (nickname) setNickname(nickname);
-      // 신규 유저 튜토리얼 플래그 확인 (NicknameModal에서 설정)
       if (sessionStorage.getItem('tutorialPending') === '1') {
         sessionStorage.removeItem('tutorialPending');
         setTutorialIsNewUser(true);
@@ -39,12 +38,10 @@ export default function Home() {
       }
       startGame();
     }
-    // 로그아웃 시 게임 상태 초기화
     if (!isAuthenticated && gameStatus === 'PLAYING') {
       setGameStatus('IDLE');
     }
   }, [isAuthenticated, isNewUser, nickname, gameStatus, setNickname, startGame, setGameStatus, setTutorialActive]);
-
 
   // 서버 동기화 20초 타임아웃
   useEffect(() => {
@@ -57,7 +54,6 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [authenticated, isAuthenticated]);
 
-  // Privy SDK 초기화 전
   if (!ready) {
     return (
       <div className="bg-black text-white h-screen flex items-center justify-center font-dot text-4xl">
@@ -66,7 +62,7 @@ export default function Home() {
     );
   }
 
-  // Privy 인증은 됐지만 BE 연동 대기 중 (useAuth.ts가 처리)
+  // 카카오 인증은 됐지만 BE 연동 대기 중 (useAuth.ts가 처리)
   const isSyncing = authenticated && !isAuthenticated;
 
   return (
@@ -92,16 +88,16 @@ export default function Home() {
       {!authenticated && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4">
           <button
-            onClick={() => login()}
-            className="flex items-center gap-3 bg-white text-[#3c4043] px-5 py-2.5 rounded border border-[#dadce0] text-base font-semibold font-sans transition-colors shadow hover:bg-[#f8f9fa] hover:border-[#d2e3fc] active:bg-[#f1f3f4] translate-y-[105px]"
+            onClick={() => signIn('kakao')}
+            className="flex items-center gap-3 bg-[#FEE500] text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-[#F0D800] active:bg-[#E8CE00] translate-y-[105px]"
           >
-            <img src="https://authjs.dev/img/providers/google.svg" alt="Google" className="w-5 h-5" />
-            <span>Google로 계속하기</span>
+            <img src="/assets/kakao_logo.svg" alt="Kakao" className="w-5 h-5" />
+            <span>카카오로 계속하기</span>
           </button>
         </div>
       )}
 
-      {/* 2. 서버 동기화 중 (Privy 로그인 완료 → BE 연동 대기) */}
+      {/* 2. 서버 동기화 중 (카카오 로그인 완료 → BE 연동 대기) */}
       {isSyncing && !syncTimedOut && (
         <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-[#8ea4b8]/80 font-dot text-white">
           <div className="w-16 h-16 border-8 border-t-yellow-400 border-white/20 rounded-full animate-spin mb-6" />
@@ -116,7 +112,7 @@ export default function Home() {
             <p className="text-slate-900 font-bold text-xl">서버와의 연결이 끊어졌습니다.</p>
             <p className="text-slate-700 text-base">다시 접속해주세요.</p>
             <button
-              onClick={() => { setSyncTimedOut(false); logout(); }}
+              onClick={() => { setSyncTimedOut(false); signOut(); }}
               className="px-6 py-2 bg-[#4a5d73] text-white border-2 border-[#2a3d53] shadow-[3px_3px_0px_#1a2d43] active:translate-y-0.5 active:shadow-none font-bold text-base"
             >
               확인
@@ -125,7 +121,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* HUD 모달 오픈 시 Phaser 캔버스 클릭 차단 (fixed → root 스태킹 컨텍스트에서 canvas z-0 위에 위치) */}
+      {/* HUD 모달 오픈 시 Phaser 캔버스 클릭 차단 */}
       {isHUDModalOpen && (
         <div className="fixed inset-0 z-[35] pointer-events-auto" />
       )}

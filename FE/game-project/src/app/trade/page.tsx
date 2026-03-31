@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useUserStore } from "@/store/useUserStore";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
@@ -232,7 +231,6 @@ function useCustomScroll(contentHeight: number, wrapperHeight: number) {
 
 // ══════════════════════════════════════════
 export default function TradePage() {
-  const { getAccessToken } = usePrivy();
   const { accessToken } = useUserStore();
   const { coffee, usedCardIds, setUsedCardIds, setListedCardIds, marketRefreshSignal } = useGameStore();
   const [tab, setTab] = useState<TabType>("BUY");
@@ -277,7 +275,7 @@ export default function TradePage() {
   const histListRef = useRef<HTMLDivElement>(null);
   const histScroll = useCustomScroll(histListHeight, histWrapHeight);
 
-  const getToken = useCallback(async () => accessToken || await getAccessToken(), [accessToken, getAccessToken]);
+  const getToken = useCallback(async () => accessToken, [accessToken]);
 
   // ── 구매 목록 fetch (BE는 파라미터 미지원 → 전체 조회 후 FE 클라이언트 필터링) ──
   const fetchListings = useCallback(async () => {

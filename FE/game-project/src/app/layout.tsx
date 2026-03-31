@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
-import PrivyProviderWrapper from "@/components/providers/PrivyProviderWrapper";
+import SessionProviderWrapper from "@/components/providers/SessionProviderWrapper";
 import AuthProvider from "@/components/providers/AuthProvider";
 import BottomNavBar from "@/components/BottomNavBar";
 import GlobalModals from "@/components/GlobalModals";
@@ -68,13 +68,13 @@ export default function RootLayout({
         </div>
         <div className="app-container">
           <div className="game-wrapper">
-            <PrivyProviderWrapper>
+            <SessionProviderWrapper>
               <AuthProvider>
                 {children}
                 <BottomNavBar />
                 <GlobalModals />
               </AuthProvider>
-            </PrivyProviderWrapper>
+            </SessionProviderWrapper>
           </div>
           {/* 포털 루트: game-wrapper transform 영향 없이 position:fixed 사용 가능 */}
           <div id="portal-root" />

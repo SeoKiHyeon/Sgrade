@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 import { EnhanceResult, getEnhanceData } from "@/lib/enhanceLogic";
@@ -152,7 +151,6 @@ interface LocalEnhanceState {
 }
 
 export default function EnhancePage() {
-  const { getAccessToken } = usePrivy();
   const { accessToken, gold, increaseGold, tutorialQuestStep, tutorialEnhanceCount, listedCardIds, setListedCardIds } = useGameStore();
   const [enhanceArrowDismissed, setEnhanceArrowDismissed] = useState(false);
   useEffect(() => { setEnhanceArrowDismissed(false); }, [tutorialQuestStep]);
@@ -193,9 +191,7 @@ export default function EnhancePage() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
   // --- 인증 토큰 ---
-  const getAuthToken = useCallback(async () => {
-    return accessToken || await getAccessToken();
-  }, [accessToken, getAccessToken]);
+  const getAuthToken = useCallback(async () => accessToken, [accessToken]);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
   useEffect(() => {
