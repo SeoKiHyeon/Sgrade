@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 interface UserState {
-  accessToken: string | null;   // Privy access token
+  accessToken: string | null;   // 카카오 access token (NextAuth 세션에서 주입)
   isNewUser: boolean | null;
   isAuthenticated: boolean;
   nickname: string | null;
@@ -30,8 +30,6 @@ export const useUserStore = create<UserState>()(
       gold: 0,
       coin: 0,
 
-      // Problem 4: accessToken을 올바른 필드에 저장
-      // BE 응답에 accessToken 없으므로 Privy access token을 그대로 사용
       setAuth: (accessToken, data) => set({
         accessToken: accessToken,
         isNewUser: data.isNewUser ?? null,
@@ -64,8 +62,8 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'user-storage',
-      // Problem 5: isAuthenticated / accessToken은 저장하지 않음
-      // 페이지 새로고침 시 Privy 세션을 기준으로 매번 재판단
+      // isAuthenticated / accessToken은 저장하지 않음
+      // 페이지 새로고침 시 NextAuth 세션을 기준으로 매번 재판단
       partialize: (state) => ({
         nickname: state.nickname,
         level: state.level,
