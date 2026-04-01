@@ -21,7 +21,7 @@ import com.ssafy.srank.rabbitmq.blockchain.message.BlockchainEventType;
 import com.ssafy.srank.rabbitmq.blockchain.message.BlockchainRequestMessage;
 import com.ssafy.srank.rabbitmq.blockchain.producer.BlockchainRequestProducer;
 import com.ssafy.srank.rabbitmq.config.RabbitMqConfig;
-import com.ssafy.srank.sse.application.service.SseService;
+import com.ssafy.srank.fcm.application.service.FcmService;
 import com.ssafy.srank.user.application.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +31,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigInteger;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -49,7 +50,7 @@ public class BlockchainRequestConsumer {
     private final MarketTradeHistoryRepository marketTradeHistoryRepository;
     private final UserService userService;
     private final UserCardService userCardService;
-    private final SseService sseService;
+    private final FcmService fcmService;
     private final MailService mailService;
 
     @RabbitListener(queues = RabbitMqConfig.BLOCKCHAIN_QUEUE)
@@ -171,10 +172,11 @@ public class BlockchainRequestConsumer {
                 null
         ));
 
-        sseService.sendToUser(
+        fcmService.sendToUser(
                 sellerUserId,
-                "market.sell.ready",
-                "[판매등록] 이직선청이 완료되었습니다."
+                "판매 등록 완료",
+                "[판매등록] 이직선청이 완료되었습니다.",
+                Map.of("eventType", "market.sell.ready")
         );
 
         return mintResult.txHash();
@@ -239,8 +241,18 @@ public class BlockchainRequestConsumer {
 
         marketTradeHistoryRepository.save(MarketTradeHistory.ofSellCompleted(item, txHash));
 
-        sseService.sendToUser(sellerUserId, "market.sell.completed", item.getMarketItemId());
-        sseService.sendToUser(buyerUserId, "market.buy.completed", item.getMarketItemId());
+        fcmService.sendToUser(
+                sellerUserId,
+                "판매 완료",
+                "[판매 완료] 카드가 판매되었습니다.",
+                Map.of("eventType", "market.sell.completed", "marketItemId", String.valueOf(item.getMarketItemId()))
+        );
+        fcmService.sendToUser(
+                buyerUserId,
+                "구매 완료",
+                "[구매 완료] 카드 구매가 완료되었습니다.",
+                Map.of("eventType", "market.buy.completed", "marketItemId", String.valueOf(item.getMarketItemId()))
+        );
 
         // 구매자에게 영입 완료 우편 발송
         mailService.postMail(new MailRequest(
