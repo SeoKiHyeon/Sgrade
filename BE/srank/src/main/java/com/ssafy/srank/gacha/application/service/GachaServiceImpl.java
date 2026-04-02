@@ -163,10 +163,8 @@ public class GachaServiceImpl implements GachaService {
             throw new BusinessException(ErrorCode.GACHA_GOLD_INSUFFICIENT);
         }
 
-        String walletAddress = userService.getWalletAddress(userId);
         return new DrawContext(
                 userId,
-                walletAddress,
                 type,
                 count,
                 clientSeed,
