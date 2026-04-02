@@ -20,7 +20,6 @@ import com.ssafy.srank.quest.application.dto.response.QuestDetailResponse;
 import com.ssafy.srank.quest.domain.entity.*;
 import com.ssafy.srank.rabbitmq.log.message.QuestMessage;
 import com.ssafy.srank.rabbitmq.log.producer.QuestLogProducer;
-import com.ssafy.srank.sse.application.event.QuestCompletedEvent;
 import com.ssafy.srank.user.application.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -329,15 +328,7 @@ public class QuestFacadeServiceImpl implements QuestFacadeService{
             questCardService.deleteSubQuestCard(userId, questId);
         }
 
-        //이벤트 발행
-        eventPublisher.publishEvent(
-                new QuestCompletedEvent(
-                        userId,
-                        questId,
-                        type,
-                        "퀘스트가 완료되었습니다."
-                )
-        );
+//Todo : fcm 알림, Listener에서도 보내는거같은데 확인하기
 
         //로그 생성
         producer.sendQuestLogMessage(

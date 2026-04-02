@@ -22,9 +22,9 @@ import java.time.LocalDateTime;
 @Table(
         name = "users",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_users_privy_id", columnNames = "privy_id"),
-                @UniqueConstraint(name = "uq_users_email", columnNames = "email"),
-                @UniqueConstraint(name = "uq_users_wallet_address", columnNames = "wallet_address")
+                @UniqueConstraint(name = "uq_users_kakao_id", columnNames = "kakao_id"),
+                @UniqueConstraint(name = "uq_users_device_id", columnNames = "device_id"),
+                @UniqueConstraint(name = "uq_users_email", columnNames = "email")
         }
 )
 @Getter
@@ -38,14 +38,21 @@ public class User extends BaseEntity {
     @Column(name = "user_id")
     private Long userId;
 
-    @Column(name = "privy_id", nullable = false, length = 255)
-    private String privyId;
+    // 카카오 로그인 시 저장되는 카카오 고유 식별자 (게스트는 null)
+    @Column(name = "kakao_id", nullable = true)
+    private Long kakaoId;
 
-    @Column(name = "email", nullable = false, length = 255)
+    // 게스트 로그인 시 저장되는 프론트 UUID (카카오는 null)
+    @Column(name = "device_id", nullable = true, length = 255)
+    private String deviceId;
+
+    // 로그인 제공자 구분: "KAKAO" | "GUEST"
+    @Column(name = "provider", nullable = false, length = 20)
+    private String provider;
+
+    // 카카오 이메일 (동의 시에만 존재, 게스트는 null)
+    @Column(name = "email", nullable = true, length = 255)
     private String email;
-
-    @Column(name = "wallet_address", nullable = false, length = 255)
-    private String walletAddress;
 
     @Column(name = "nickname", length = 50)
     private String nickname;
@@ -74,7 +81,6 @@ public class User extends BaseEntity {
     }
 
     public void spendGold(long amount) {
-        // 가챠/강화/합성처럼 서버가 재화를 소모시킬 때 공통으로 재사용할 수 있는 도메인 메서드다.
         if (amount <= 0) {
             throw new IllegalArgumentException("amount must be positive");
         }
@@ -88,37 +94,37 @@ public class User extends BaseEntity {
         this.deletedAt = LocalDateTime.now();
     }
 
-    public void increaseGold(Long gold){
+    public void increaseGold(Long gold) {
         if (gold == null || gold < 0) {
             throw new BusinessException(ErrorCode.GOLD_INVALID_AMOUNT);
         }
         this.gold += gold;
     }
 
-    public void decreaseGold(Long gold){
+    public void decreaseGold(Long gold) {
         if (gold == null || gold < 0) {
             throw new BusinessException(ErrorCode.GOLD_INVALID_AMOUNT);
         }
-        if(this.gold - gold < 0) throw new BusinessException(ErrorCode.GOLD_INSUFFICIENT);
+        if (this.gold - gold < 0) throw new BusinessException(ErrorCode.GOLD_INSUFFICIENT);
         this.gold -= gold;
     }
 
-    public void levelUp(){
-        this.level ++;
+    public void levelUp() {
+        this.level++;
     }
 
-    public void increaseCoin(Long coin){
+    public void increaseCoin(Long coin) {
         if (coin == null || coin < 0) {
             throw new BusinessException(ErrorCode.COIN_INVALID_AMOUNT);
         }
         this.coin += coin;
     }
 
-    public void decreaseCoin(Long coin){
+    public void decreaseCoin(Long coin) {
         if (coin == null || coin < 0) {
             throw new BusinessException(ErrorCode.COIN_INVALID_AMOUNT);
         }
-        if(this.coin - coin < 0) throw new BusinessException(ErrorCode.COIN_INSUFFICIENT);
+        if (this.coin - coin < 0) throw new BusinessException(ErrorCode.COIN_INSUFFICIENT);
         this.coin -= coin;
     }
 }

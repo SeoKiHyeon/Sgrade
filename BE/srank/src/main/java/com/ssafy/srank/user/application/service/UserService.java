@@ -13,8 +13,6 @@ public interface UserService {
 
     MyGachaInfo getMyGachaInfo(Long userId);
 
-    String getWalletAddress(Long userId);
-
     void updateNickname(Long userId, UpdateNicknameRequest request);
 
     void withdraw(Long userId);
@@ -29,6 +27,5 @@ public interface UserService {
 
     void spendCoin(Long userId, Long coin);
 
-    //귀찮아서 전부 들고옴
     List<Long> getUserIds();
 }
