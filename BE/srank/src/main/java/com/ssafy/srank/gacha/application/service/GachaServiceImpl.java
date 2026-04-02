@@ -1,6 +1,5 @@
 package com.ssafy.srank.gacha.application.service;
 
-import com.ssafy.srank.blockchain.application.service.BlockchainRequestDispatchService;
 import com.ssafy.srank.card.application.service.UserCardService;
 import com.ssafy.srank.card.domain.entity.UserCard;
 import com.ssafy.srank.common.exception.BusinessException;
@@ -25,7 +24,6 @@ import com.ssafy.srank.log.domain.enums.BlockchainStatus;
 import com.ssafy.srank.log.domain.enums.GoldLogReason;
 import com.ssafy.srank.mission.application.service.MissionService;
 import com.ssafy.srank.mission.domain.enums.MissionCategory;
-import com.ssafy.srank.rabbitmq.blockchain.message.BlockchainRequestMessage;
 import com.ssafy.srank.rabbitmq.log.message.GachaLogMessage;
 import com.ssafy.srank.rabbitmq.log.producer.GachaLogProducer;
 import com.ssafy.srank.ranking.application.event.UserCardsChangedEvent;
@@ -56,7 +54,6 @@ public class GachaServiceImpl implements GachaService {
     private final GachaLogProducer gachaLogProducer;
     private final GachaMetrics gachaMetrics;
     private final BusinessExceptionMetrics businessExceptionMetrics;
-    private final BlockchainRequestDispatchService blockchainRequestDispatchService;
     private final ApplicationEventPublisher eventPublisher;
     private final MissionService missionService;
 
@@ -166,10 +163,8 @@ public class GachaServiceImpl implements GachaService {
             throw new BusinessException(ErrorCode.GACHA_GOLD_INSUFFICIENT);
         }
 
-        String walletAddress = userService.getWalletAddress(userId);
         return new DrawContext(
                 userId,
-                walletAddress,
                 type,
                 count,
                 clientSeed,
@@ -236,14 +231,6 @@ public class GachaServiceImpl implements GachaService {
                 null,
                 logCommand.createdAt()
         )));
-
-        blockchainRequestDispatchService.dispatchAfterCommit(BlockchainRequestMessage.forGacha(
-                context.walletAddress(),
-                context.clientSeed(),
-                context.pfContext().serverSeed(),
-                context.count(),
-                context.type()
-        ));
     }
 
     private GachaDrawResponse buildDrawResponse(DrawContext context, List<UserCard> savedCards) {
