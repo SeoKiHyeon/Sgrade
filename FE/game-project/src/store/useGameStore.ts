@@ -30,7 +30,6 @@ interface GameState {
   gold: number;
   coffee: number;
   nickname: string;
-  walletAddress: string | null;
   gameStatus: 'IDLE' | 'NICKNAME_INPUT' | 'PLAYING';
   accessToken: string | null;
   unreadNotifications: number;
@@ -64,7 +63,6 @@ interface GameState {
   increaseGold: (by: number) => void;
   increaseCoffee: (by: number) => void;
   resetScore: () => void;
-  setWallet: (address: string) => void;
   setNickname: (name: string) => void;
   setGameStatus: (status: 'IDLE' | 'NICKNAME_INPUT' | 'PLAYING') => void;
   startGame: () => void;
@@ -130,7 +128,6 @@ export const useGameStore = create<GameState>()(
   gold: 100000,
   coffee: 0,
   nickname: '',
-  walletAddress: null,
   gameStatus: 'IDLE',
   accessToken: null,
   unreadNotifications: 1,
@@ -171,7 +168,6 @@ export const useGameStore = create<GameState>()(
   increaseGold: (by) => set((state) => ({ gold: state.gold + by })),
   increaseCoffee: (by) => set((state) => ({ coffee: state.coffee + by })),
   resetScore: () => set({ score: 0 }),
-  setWallet: (address) => set({ walletAddress: address }),
   setNickname: (name) => set({ nickname: name }),
   setGameStatus: (status) => set({ gameStatus: status }),
   startGame: () => set({ gameStatus: 'PLAYING' }),
@@ -179,7 +175,6 @@ export const useGameStore = create<GameState>()(
     gameStatus: 'IDLE',
     nickname: '',
     accessToken: null,
-    walletAddress: null
   }),
   setSelectingDeskId: (id) => set({ selectingDeskId: id }),
   startQuest: (id, durationSeconds, reward, title = '', questId = null, questType = null) => set((state) => {

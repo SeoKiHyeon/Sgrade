@@ -66,6 +66,9 @@ dependencies {
 
 	// web3j
 	implementation 'org.web3j:core:4.10.3'
+
+	// Firebase Admin SDK
+	implementation 'com.google.firebase:firebase-admin:9.2.0'
 }
 
 tasks.named('test') {
