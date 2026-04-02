@@ -3,7 +3,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 import api from "@/lib/axios";
@@ -372,7 +371,6 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   const router = useRouter();
   const { selectingDeskId, startQuest, quests: storeQuests, tutorialQuestStep: tStep, tutorialEnhanceCount, tutorialAccessPage: tAccessPage, listedCardIds, setListedCardIds, setUsedCardIds, usedCardIds } = useGameStore();
   const isTutorialPhase2 = tStep !== null && [2, 32, 42].includes(tStep);
-  const { getAccessToken } = usePrivy();
   const [selectedCards, setSelectedCards] = useState<number[]>([]);
   const [usedCardWarning, setUsedCardWarning] = useState(false);
   const [showNoCardModal, setShowNoCardModal] = useState(false);
@@ -397,8 +395,8 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
 
   const getAuthToken = useCallback(async () => {
     // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰 (gameStore.accessToken은 항상 null)
-    return useUserStore.getState().accessToken || await getAccessToken();
-  }, [getAccessToken]);
+    return useUserStore.getState().accessToken;
+  }, []);
 
   // selectingDeskId (0-based FE index) → BE deskTemplateId 변환
   useEffect(() => {
@@ -1300,7 +1298,6 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
    메인 페이지 컴포넌트
    ============================================================ */
 export default function QuestPage() {
-  const { getAccessToken } = usePrivy();
   const { quests: storeQuests, tutorialQuestStep, tutorialAccessPage, setTutorialScriptId } = useGameStore();
   const isTutorialMode = tutorialQuestStep !== null && [2, 3, 32, 4, 42].includes(tutorialQuestStep);
 
@@ -1340,8 +1337,8 @@ export default function QuestPage() {
   // --- 인증 토큰 가져오기 ---
   const getAuthToken = useCallback(async () => {
     // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰 (gameStore.accessToken은 항상 null)
-    return useUserStore.getState().accessToken || await getAccessToken();
-  }, [getAccessToken]);
+    return useUserStore.getState().accessToken;
+  }, []);
 
   // --- 메인 퀘스트 조회 ---
   // chapterNumber 파라미터 제거: BE는 user.level로 챕터를 결정하므로 FE에서 전송 불필요

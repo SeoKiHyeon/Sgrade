@@ -2,8 +2,8 @@
 // merge test
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
+import { useUserStore } from "@/store/useUserStore";
 import api from "@/lib/axios";
 import { getSynthesisProb, getSynthesisCost, getNextGrade, getRequiredCardCount } from "@/lib/synthesisLogic";
 import { SynthesisAnimationOverlay } from "./SynthesisAnimationOverlay";
@@ -121,7 +121,6 @@ function sortCards(cards: CardListItem[], filter: string, order: 'desc' | 'asc')
 }
 
 export default function SynthesisPage() {
-  const { getAccessToken } = usePrivy();
   const { accessToken, gold, increaseGold, tutorialQuestStep, listedCardIds, setListedCardIds } = useGameStore();
   const [synthArrowDismissed, setSynthArrowDismissed] = useState(false);
   useEffect(() => { setSynthArrowDismissed(false); }, [tutorialQuestStep]);
@@ -175,8 +174,8 @@ export default function SynthesisPage() {
 
   // --- 인증 토큰 ---
   const getAuthToken = useCallback(async () => {
-    return accessToken || await getAccessToken();
-  }, [accessToken, getAccessToken]);
+    return accessToken;
+  }, [accessToken]);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
   useEffect(() => {

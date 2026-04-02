@@ -34,7 +34,13 @@ axiosInstance.interceptors.response.use(
                 return Promise.reject(error);
             }
 
-            // Privy 토큰 갱신 시도
+            // 게스트 모드(토큰 없음)이면 세션 만료 모달 없이 그냥 reject
+            const { useUserStore } = await import('@/store/useUserStore');
+            if (!useUserStore.getState().accessToken) {
+                return Promise.reject(error);
+            }
+
+            // 토큰 갱신 시도
             if (_getAccessToken) {
                 try {
                     const newToken = await _getAccessToken();

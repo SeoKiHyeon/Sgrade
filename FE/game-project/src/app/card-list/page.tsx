@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useUserStore } from "@/store/useUserStore";
 import api from "@/lib/axios";
 import { useGameStore } from "@/store/useGameStore";
@@ -123,7 +122,6 @@ function sortCards(cards: CardListItem[], filter: string, order: 'desc' | 'asc')
 }
 
 export default function CardListPage() {
-  const { getAccessToken } = usePrivy();
   const { listedCardIds, setListedCardIds } = useGameStore();
 
 
@@ -152,8 +150,8 @@ export default function CardListPage() {
   // --- 인증 토큰 ---
   const getAuthToken = useCallback(async () => {
     // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰
-    return useUserStore.getState().accessToken || await getAccessToken();
-  }, [getAccessToken]);
+    return useUserStore.getState().accessToken;
+  }, []);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
   useEffect(() => {
