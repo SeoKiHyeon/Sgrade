@@ -53,7 +53,7 @@ export default function MainHUD() {
     quests,
     claimableAchievementCount,
   } = useGameStore();
-  const { accessToken, level: userLevel, isGuest } = useUserStore();
+  const { accessToken, level: userLevel } = useUserStore();
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [bgmMuted, setBgmMuted] = useState(() => isBgmMuted());
   const [chapterNo, setChapterNo] = useState<number | null>(null);
@@ -216,22 +216,19 @@ export default function MainHUD() {
           {/* 오른쪽: 아이콘 버튼들 */}
           <div className="flex" style={{ gap: "0.5cqw", paddingRight: "1.0cqw" }}>
             {[
-              { id: "mypage",       icon: `${ASSET_BASE}/assets/002/mypage_002.webp`,   label: "마이페이지",  comingSoon: false, guestLock: false },
-              { id: "ranking",      icon: `${ASSET_BASE}/assets/002/ranking_002.webp`,  label: "랭킹",       comingSoon: false, guestLock: true },
-              { id: "discord",      icon: `${ASSET_BASE}/assets/002/discord_002.webp`,  label: "디스코드",   comingSoon: false, guestLock: false },
-              { id: "mail",         icon: `${ASSET_BASE}/assets/002/message_002.webp`,  label: "우편함",     comingSoon: false, guestLock: true },
-              { id: "achievement",  icon: `${ASSET_BASE}/assets/002/awards_002.webp`,   label: "업적",       comingSoon: false, guestLock: true },
+              { id: "mypage",       icon: `${ASSET_BASE}/assets/002/mypage_002.webp`,   label: "마이페이지",  comingSoon: false },
+              { id: "ranking",      icon: `${ASSET_BASE}/assets/002/ranking_002.webp`,  label: "랭킹",       comingSoon: false },
+              { id: "discord",      icon: `${ASSET_BASE}/assets/002/discord_002.webp`,  label: "디스코드",   comingSoon: false },
+              { id: "mail",         icon: `${ASSET_BASE}/assets/002/message_002.webp`,  label: "우편함",     comingSoon: false },
+              { id: "achievement",  icon: `${ASSET_BASE}/assets/002/awards_002.webp`,   label: "업적",       comingSoon: false },
             ].map((item) => {
               const isTutorialDisabled = tutorialQuestStep !== null;
-              const isGuestDisabled = isGuest && item.guestLock;
-              const isDisabled = item.comingSoon || isTutorialDisabled || isGuestDisabled;
+              const isDisabled = item.comingSoon || isTutorialDisabled;
               return (
                 <button
                   key={item.id}
                   onClick={isTutorialDisabled
                     ? () => openComingSoonModal("튜토리얼 진행 후 이용 가능합니다.")
-                    : isGuestDisabled
-                    ? () => openComingSoonModal("로그인 후 이용할 수 있습니다.")
                     : item.id === "mail" ? () => openModal('mail')
                     : item.id === "achievement" ? () => openModal('achievement')
                     : item.comingSoon ? () => openComingSoonModal() : () => openModal(item.id)

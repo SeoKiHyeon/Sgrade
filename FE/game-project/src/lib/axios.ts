@@ -18,21 +18,6 @@ export function setTokenRefresher(fn: (() => Promise<string | null>) | null) {
     _getAccessToken = fn;
 }
 
-// 게스트 요청 차단: /api/v1/* 호출 시 게스트면 거부
-axiosInstance.interceptors.request.use((config) => {
-  const url = config.url ?? '';
-  if (url.includes('/api/v1/')) {
-    const { useUserStore } = require('@/store/useUserStore');
-    if (useUserStore.getState().isGuest) {
-      import('@/store/useGameStore').then(({ useGameStore }) => {
-        useGameStore.getState().openComingSoonModal('로그인 후 이용할 수 있습니다.');
-      });
-      return Promise.reject({ isGuestBlock: true });
-    }
-  }
-  return config;
-});
-
 // 401 Unauthorized → 토큰 자동 갱신 후 재시도, 재시도도 실패 시 세션 만료 모달
 axiosInstance.interceptors.response.use(
     (response) => response,
