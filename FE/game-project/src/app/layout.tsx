@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
-import SessionProviderWrapper from "@/components/providers/SessionProviderWrapper";
 import AuthProvider from "@/components/providers/AuthProvider";
 import BottomNavBar from "@/components/BottomNavBar";
 import GlobalModals from "@/components/GlobalModals";
@@ -36,7 +35,14 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
         <meta
           httpEquiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://j14e204.p.ssafy.io:8001 http://localhost:8080; connect-src 'self' https: http://localhost:8080 https://j14e204.p.ssafy.io:8001 https://kauth.kakao.com https://kapi.kakao.com; frame-src 'self' https://kauth.kakao.com;"
+          content="default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://t1.kakaocdn.net https://t1.kakao.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://j14e204.p.ssafy.io:8001 http://localhost:8080; connect-src 'self' https: http://localhost:8080 https://j14e204.p.ssafy.io:8001 https://kauth.kakao.com https://kapi.kakao.com; frame-src 'self' https://kauth.kakao.com;"
+        />
+        {/* Kakao JS SDK */}
+        <Script
+          src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"
+          integrity="sha384-TiCUE00h649CAMonG018J2ujOgDKW/kVWlChEuu4jK2vxfAAD0eZxzCKakxg55G4"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
         />
         {/* Google Analytics */}
         {gaId && (
@@ -68,13 +74,11 @@ export default function RootLayout({
         </div>
         <div className="app-container">
           <div className="game-wrapper">
-            <SessionProviderWrapper>
-              <AuthProvider>
-                {children}
-                <BottomNavBar />
-                <GlobalModals />
-              </AuthProvider>
-            </SessionProviderWrapper>
+            <AuthProvider>
+              {children}
+              <BottomNavBar />
+              <GlobalModals />
+            </AuthProvider>
           </div>
           {/* 포털 루트: game-wrapper transform 영향 없이 position:fixed 사용 가능 */}
           <div id="portal-root" />

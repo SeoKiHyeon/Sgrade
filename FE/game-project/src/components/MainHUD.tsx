@@ -51,9 +51,9 @@ export default function MainHUD() {
     tutorialQuestStep, setTutorialQuestStep,
     setTutorialGachaCount, setTutorialScriptId,
     quests,
-    setDailyMissionModalOpen,
+    claimableAchievementCount,
   } = useGameStore();
-  const { accessToken, level: userLevel } = useUserStore();
+  const { accessToken, level: userLevel, isGuest } = useUserStore();
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [bgmMuted, setBgmMuted] = useState(() => isBgmMuted());
   const [chapterNo, setChapterNo] = useState<number | null>(null);
@@ -216,19 +216,22 @@ export default function MainHUD() {
           {/* 오른쪽: 아이콘 버튼들 */}
           <div className="flex" style={{ gap: "0.5cqw", paddingRight: "1.0cqw" }}>
             {[
-              { id: "mypage",       icon: `${ASSET_BASE}/assets/002/mypage_002.webp`,   label: "마이페이지",  comingSoon: false },
-              { id: "ranking",      icon: `${ASSET_BASE}/assets/002/ranking_002.webp`,  label: "랭킹",       comingSoon: false },
-              { id: "discord",      icon: `${ASSET_BASE}/assets/002/discord_002.webp`,  label: "디스코드",   comingSoon: false },
-              { id: "mail",         icon: `${ASSET_BASE}/assets/002/message_002.webp`,  label: "우편함",     comingSoon: false },
-              { id: "achievement",  icon: `${ASSET_BASE}/assets/002/awards_002.webp`,   label: "업적",       comingSoon: false },
+              { id: "mypage",       icon: `${ASSET_BASE}/assets/002/mypage_002.webp`,   label: "마이페이지",  comingSoon: false, guestLock: false },
+              { id: "ranking",      icon: `${ASSET_BASE}/assets/002/ranking_002.webp`,  label: "랭킹",       comingSoon: false, guestLock: true },
+              { id: "discord",      icon: `${ASSET_BASE}/assets/002/discord_002.webp`,  label: "디스코드",   comingSoon: false, guestLock: false },
+              { id: "mail",         icon: `${ASSET_BASE}/assets/002/message_002.webp`,  label: "우편함",     comingSoon: false, guestLock: true },
+              { id: "achievement",  icon: `${ASSET_BASE}/assets/002/awards_002.webp`,   label: "업적",       comingSoon: false, guestLock: true },
             ].map((item) => {
               const isTutorialDisabled = tutorialQuestStep !== null;
-              const isDisabled = item.comingSoon || isTutorialDisabled;
+              const isGuestDisabled = isGuest && item.guestLock;
+              const isDisabled = item.comingSoon || isTutorialDisabled || isGuestDisabled;
               return (
                 <button
                   key={item.id}
                   onClick={isTutorialDisabled
                     ? () => openComingSoonModal("튜토리얼 진행 후 이용 가능합니다.")
+                    : isGuestDisabled
+                    ? () => openComingSoonModal("로그인 후 이용할 수 있습니다.")
                     : item.id === "mail" ? () => openModal('mail')
                     : item.id === "achievement" ? () => openModal('achievement')
                     : item.comingSoon ? () => openComingSoonModal() : () => openModal(item.id)
@@ -248,6 +251,11 @@ export default function MainHUD() {
                     src={item.icon} alt={item.label}
                     style={{ width: "2.48cqw", height: "2.48cqw", imageRendering: "pixelated" }}
                   />
+                  {item.id === "achievement" && claimableAchievementCount > 0 && (
+                    <span className="absolute top-0 right-0 flex items-center justify-center bg-red-500 text-white font-bold rounded-sm border border-white" style={{ width: "1.2cqw", height: "1.2cqw", fontSize: "0.7cqw", lineHeight: 1 }}>
+                      !
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -371,7 +379,7 @@ export default function MainHUD() {
                   ))}
                   <div style={{ marginTop: '1.2cqw', paddingTop: '0.8cqw', borderTop: '1px solid #8ea4b8', fontSize: '1.3cqw', color: '#0a1e38' }}>
                     문의사항, 에러가 있을 경우 아래 디스코드 채널의 문의사항 게시판을 이용해주세요.<br />
-                    <a href="https://discord.com/invite/vVtweyat" target="_blank" rel="noopener noreferrer" style={{ color: '#2a5ab8', textDecoration: 'underline', wordBreak: 'break-all' }}>https://discord.com/invite/vVtweyat</a>
+                    <a href="https://discord.gg/F2xpCsZgZG" target="_blank" rel="noopener noreferrer" style={{ color: '#2a5ab8', textDecoration: 'underline', wordBreak: 'break-all' }}>https://discord.gg/F2xpCsZgZG</a>
                   </div>
                 </div>
               </div>

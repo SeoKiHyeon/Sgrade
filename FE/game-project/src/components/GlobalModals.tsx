@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 import client from "@/lib/axios";
@@ -82,11 +81,10 @@ export default function GlobalModals() {
     }).catch((e) => console.error('[Tutorial] levelup API error:', e));
   }, [tutorialQuestStep, tutorialIsNewUser]);
 
-  const handleSessionExpiredConfirm = async () => {
+  const handleSessionExpiredConfirm = () => {
     setSessionExpiredModal(false);
     clearUser();
     gameLogout();
-    await signOut({ redirect: false });
     router.push('/');
   };
 
