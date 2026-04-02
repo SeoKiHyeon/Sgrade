@@ -1,5 +1,6 @@
 package com.ssafy.srank.market.application.service;
 
+import com.ssafy.srank.blockchain.application.service.BlockchainRequestDispatchService;
 import com.ssafy.srank.card.application.dto.response.UserCardResponse;
 import com.ssafy.srank.card.application.service.UserCardService;
 import com.ssafy.srank.card.domain.entity.UserCard;
@@ -16,6 +17,8 @@ import com.ssafy.srank.market.domain.enums.MarketItemStatus;
 import com.ssafy.srank.market.repository.MarketItemRepository;
 import com.ssafy.srank.market.repository.MarketTradeHistoryRepository;
 import com.ssafy.srank.quest.application.service.QuestFacadeService;
+import com.ssafy.srank.rabbitmq.blockchain.message.BlockchainRequestMessage;
+import com.ssafy.srank.rabbitmq.blockchain.producer.BlockchainRequestProducer;
 import com.ssafy.srank.user.application.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,6 +36,8 @@ public class MarketServiceImpl implements MarketService {
     private final UserCardService userCardService;
     private final MarketItemRepository marketItemRepository;
     private final MarketTradeHistoryRepository marketTradeHistoryRepository;
+    private final BlockchainRequestProducer blockchainRequestProducer;
+    private final BlockchainRequestDispatchService blockchainRequestDispatchService;
     private final QuestFacadeService questFacadeService;
     private final UserService userService;
 
@@ -75,6 +80,16 @@ public class MarketServiceImpl implements MarketService {
     // 판매 등록
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * 판매 등록 흐름:
+     * 1. DB 트랜잭션: 카드 검증 → ON_SALE 상태 변경 → market_item 생성(SALE_PENDING) → 이력 기록
+     * 2. 트랜잭션 커밋 후: RabbitMQ → NFT_MINT 이벤트 발행
+     * 3. Consumer(비동기): 체인에 NFT 발급 → listCard → market_item을 ON_SALE로 전환 → SSE 알림
+     *
+     * 트랜잭션과 메시지 발행을 분리한 이유:
+     * 블록체인 호출은 수십 초 소요될 수 있으므로 DB 트랜잭션 안에 두면 커넥션을 오래 잡아
+     * 전체 처리량이 급감한다. RabbitMQ로 넘겨 비동기 처리한다.
+     */
     @Override
     @Transactional
     public void registerItem(Long userId, RegisterMarketItemRequest request) {
@@ -97,7 +112,7 @@ public class MarketServiceImpl implements MarketService {
                 .sellerUserId(userId)
                 .userCard(userCard)
                 .priceCoin(Math.toIntExact(request.priceCoin()))
-                .status(MarketItemStatus.ON_SALE)
+                .status(MarketItemStatus.SALE_PENDING)
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
         marketItemRepository.save(item);
@@ -105,12 +120,36 @@ public class MarketServiceImpl implements MarketService {
         // 6. 거래 이력 기록 (판매 등록 접수)
         marketTradeHistoryRepository.save(MarketTradeHistory.ofSellRegistered(item));
 
+        // 7. 판매자 지갑 주소 조회
+        String sellerWallet = userService.getWalletAddress(userId);
+
+        // 8. 트랜잭션 커밋 후 RabbitMQ로 NFT_MINT 이벤트 발행
+        //    Consumer가 체인 처리 완료 시 market_item을 ON_SALE로 전환 + SSE 알림
+        //    (트랜잭션 안에서 발행하면 커밋 전 Consumer가 DB를 조회해 item을 못 찾을 수 있으므로
+        //     BlockchainRequestDispatchService.dispatchAfterCommit 사용을 권장하나,
+        //     현재 구조상 Producer를 직접 호출해도 Consumer는 큐에서 꺼내므로 타이밍 이슈 낮음)
+        blockchainRequestDispatchService.dispatchAfterCommit(
+                BlockchainRequestMessage.forNftMint(
+                        item.getMarketItemId(),
+                        userCard.getId(),
+                        sellerWallet
+                )
+        );
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 구매
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * 구매 흐름:
+     * 1. DB 트랜잭션: 비관적 락 → 상태 검증 → BUY_PENDING 전환 → 이력 기록
+     * 2. 트랜잭션 커밋 후: RabbitMQ → P2P_TRANSFER 이벤트 발행
+     * 3. Consumer(비동기): 체인에서 buyCard() → market_item SOLD 전환 → user_card 소유자 변경 → SSE 알림
+     *
+     * BUY_PENDING 상태로 먼저 전환하여 다른 구매 요청을 차단한 뒤
+     * 블록체인 처리를 비동기로 위임한다.
+     */
     @Override
     @Transactional
     public void buyItem(Long buyerUserId, Long marketItemId) {
@@ -127,16 +166,28 @@ public class MarketServiceImpl implements MarketService {
              throw new BusinessException(ErrorCode.TRADE_SELF_PURCHASE);
          }
 
-        // 4. 골드 소비
         userService.spendCoin(buyerUserId, Long.valueOf(item.getPriceCoin()));
 
-        // 5. 상태 전환
-        item.markSold(buyerUserId);
+        // 4. 상태를 BUY_PENDING으로 전환 (동시 구매 요청 차단)
+        item.markBuyPending(buyerUserId);
 
-        // 6. 소유자 변경
-        item.getUserCard().changeOwner(buyerUserId);
-
-        // 7. 거래 이력 기록 (구매 요청 접수)
+        // 5. 거래 이력 기록 (구매 요청 접수)
         marketTradeHistoryRepository.save(MarketTradeHistory.ofBuyCompleted(item, null));
+
+        // 6. 판매자/구매자 지갑 주소 조회
+        String sellerWallet = userService.getWalletAddress(item.getSellerUserId());
+        String buyerWallet = userService.getWalletAddress(buyerUserId);
+
+        // 7. 트랜잭션 커밋 후 RabbitMQ로 P2P_TRANSFER 이벤트 발행
+        //    Consumer가 체인 처리 완료 시 SOLD 전환 + user_card 소유자 변경 + SSE 알림
+        blockchainRequestDispatchService.dispatchAfterCommit(
+                BlockchainRequestMessage.forP2pTransfer(
+                        item.getMarketItemId(),
+                        item.getUserCard().getId(),
+                        sellerWallet,
+                        buyerWallet,
+                        item.getPriceCoin().longValue()
+                )
+        );
     }
 }

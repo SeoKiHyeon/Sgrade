@@ -69,7 +69,6 @@ public class UserCard extends SoftDeleteEntity {
     @Column(name = "nft_token_id", length = 255)
     private String nftTokenId;
 
-    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "market_status")
     private MarketStatus marketStatus = MarketStatus.OWNED;

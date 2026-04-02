@@ -1,5 +1,6 @@
 package com.ssafy.srank.synthesis.application.service;
 
+import com.ssafy.srank.blockchain.application.service.BlockchainRequestDispatchService;
 import com.ssafy.srank.card.application.dto.response.UserCardResponse;
 import com.ssafy.srank.card.domain.entity.UserCard;
 import com.ssafy.srank.card.domain.enums.CardGrade;
@@ -22,6 +23,7 @@ import com.ssafy.srank.log.domain.enums.GoldLogReason;
 import com.ssafy.srank.mission.application.service.MissionService;
 import com.ssafy.srank.mission.domain.enums.MissionCategory;
 import com.ssafy.srank.quest.application.service.UserQuestCardService;
+import com.ssafy.srank.rabbitmq.blockchain.message.BlockchainRequestMessage;
 import com.ssafy.srank.rabbitmq.log.message.GoldLogMessage;
 import com.ssafy.srank.rabbitmq.log.message.SynthesisLogMessage;
 import com.ssafy.srank.rabbitmq.log.producer.GoldLogProducer;
@@ -74,6 +76,7 @@ public class SynthesisServiceImpl implements SynthesisService {
     private final SynthesisLogCommandFactory synthesisLogCommandFactory;
     private final SynthesisMetrics synthesisMetrics;
     private final BusinessExceptionMetrics businessExceptionMetrics;
+    private final BlockchainRequestDispatchService blockchainRequestDispatchService;
     private final ApplicationEventPublisher eventPublisher;
     private final MissionService missionService;
     private final GoldLogProducer goldProducer;
@@ -171,6 +174,12 @@ public class SynthesisServiceImpl implements SynthesisService {
                     logCommand.createdAt()
             ));
 
+            blockchainRequestDispatchService.dispatchAfterCommit(BlockchainRequestMessage.forSynthesis(
+                    user.getWalletAddress(),
+                    clientSeed,
+                    context.serverSeed(),
+                    cardIds
+            ));
             missionService.recordActivity(userId, MissionCategory.SYNTHESIS, 1);
 
             log.info("synthesis completed userId={} sourceGrade={} cardCount={} success={}", userId, sourceGrade, cardIds.size(), success);

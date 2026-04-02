@@ -64,12 +64,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'io.micrometer:micrometer-registry-prometheus'
 
-
-	// Firebase Admin SDK
-	implementation 'com.google.firebase:firebase-admin:9.2.0'
-
-	// WebClient (카카오 API 호출용)
-	implementation 'org.springframework.boot:spring-boot-starter-webflux'
+	// web3j
+	implementation 'org.web3j:core:4.10.3'
 }
 
 tasks.named('test') {
