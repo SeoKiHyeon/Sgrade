@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 
 interface UserState {
   accessToken: string | null;
+  refreshToken: string | null;
   isNewUser: boolean | null;
   isAuthenticated: boolean;
   isGuest: boolean;
@@ -13,6 +14,7 @@ interface UserState {
 
   // Actions
   setAuth: (accessToken: string, data: { isNewUser: boolean; nickname?: string; isGuest?: boolean; [key: string]: any }) => void;
+  updateRefreshToken: (token: string) => void;
   setProfile: (data: { nickname: string; level: number; gold: number; coin: number }) => void;
   setNickname: (nickname: string) => void;
   finalizeOnboarding: () => void;
@@ -24,6 +26,7 @@ export const useUserStore = create<UserState>()(
   persist(
     (set) => ({
       accessToken: null,
+      refreshToken: null,
       isNewUser: null,
       isAuthenticated: false,
       isGuest: false,
@@ -31,6 +34,8 @@ export const useUserStore = create<UserState>()(
       level: 1,
       gold: 0,
       coin: 0,
+
+      updateRefreshToken: (token) => set({ refreshToken: token }),
 
       setAuth: (accessToken, data) => set({
         accessToken,
@@ -55,6 +60,7 @@ export const useUserStore = create<UserState>()(
 
       clearUser: () => set({
         accessToken: null,
+        refreshToken: null,
         isNewUser: null,
         isAuthenticated: false,
         isGuest: false,
@@ -69,6 +75,7 @@ export const useUserStore = create<UserState>()(
       // accessToken, isAuthenticated, isNewUser 도 유지 (카카오 SDK 방식은 세션 별도 없음)
       partialize: (state) => ({
         accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
         isNewUser: state.isNewUser,
         isGuest: state.isGuest,

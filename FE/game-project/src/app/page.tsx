@@ -35,19 +35,19 @@ export default function Home() {
     const guestId = await getDeviceId();
 
     try {
-      const res = await fetch('/api/v1/auth/guest', {
+      const res = await fetch(`${window.location.origin}/api/v1/auth/guest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guestId }),
+        body: JSON.stringify({ deviceId: guestId }),
       });
       const data = await res.json();
 
       if (res.ok && data.success) {
-        const accessToken = data.data?.accessToken ?? 'guest';
-        const isNewUser = data.data?.isNewUser ?? false;
-        useUserStore.getState().setAuth(accessToken, { isNewUser, nickname: '게스트', isGuest: true });
+        const { accessToken, refreshToken, isNewUser } = data.data;
+        useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: true });
+        if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
         useGameStore.getState().setNickname('게스트');
-        useGameStore.getState().setResources(data.data?.gold ?? 0, data.data?.coin ?? 0);
+        useGameStore.getState().setResources(0, 0);
         useGameStore.getState().resetTutorialState();
         return;
       }

@@ -175,7 +175,6 @@ export default function GachaPage() {
     setTutorialQuestStep, setTutorialScriptId, setTutorialAccessPage,
   } = useGameStore();
   const { level: userLevel } = useUserStore();
-  const { getAccessToken } = usePrivy();
   const [gachaArrowDismissed, setGachaArrowDismissed] = useState(false);
   // tutorialQuestStep 변경 시 화살표 재표시
   useEffect(() => { setGachaArrowDismissed(false); }, [tutorialQuestStep, tutorialGachaCount]);

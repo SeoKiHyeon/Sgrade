@@ -23,53 +23,37 @@ export default function KakaoCallbackPage() {
       }
 
       try {
-        // 1. 인가 코드 → 카카오 access token 교환 (서버사이드 라우트)
-        const tokenRes = await fetch("/api/auth/kakao/token", {
+        // 인가코드 → BE에서 카카오 토큰 교환 + 로그인 처리 (Next.js 프록시 경유)
+        const loginRes = await fetch("/api/v1/auth/kakao", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ code }),
         });
-        const tokenData = await tokenRes.json();
+        const loginData = await loginRes.json();
 
-        if (!tokenRes.ok || !tokenData.access_token) {
-          throw new Error("token exchange failed");
-        }
+        if (loginData.success) {
+          const { accessToken, refreshToken, isNewUser } = loginData.data;
 
-        const accessToken: string = tokenData.access_token;
+          useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: false });
+          if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
 
-        // 2. 백엔드 로그인
-        const loginRes = await client.post(
-          "/api/v1/auth/login",
-          {},
-          { headers: { Authorization: `Bearer ${accessToken}` } }
-        );
-
-        if (loginRes.data.success) {
-          useUserStore.getState().setAuth(accessToken, loginRes.data.data);
           sendGAEvent("login_success", {
-            user_type: loginRes.data.data.isNewUser ? "new" : "returning",
+            user_type: isNewUser ? "new" : "returning",
           });
 
-          if (loginRes.data.data.isNewUser) {
+          if (isNewUser) {
             router.replace("/onboarding");
             return;
           }
 
-          // 기존 유저 → 프로필 / 덱 / 퀘스트 로드
           await loadUserData(accessToken);
+          router.replace("/");
+        } else {
+          console.error("[KakaoCallback] login failed:", loginData);
           router.replace("/");
         }
       } catch (err: any) {
-        // 409 U002 — 이미 가입된 유저
-        if (err.response?.status === 409 && err.response?.data?.error?.code === "U002") {
-          const accessToken: string | null = useUserStore.getState().accessToken;
-          if (accessToken) {
-            await loadUserData(accessToken);
-            router.replace("/");
-            return;
-          }
-        }
-        console.error("[KakaoCallback] backend login error:", err);
+        console.error("[KakaoCallback] login error:", err);
         router.replace("/");
       }
     };
