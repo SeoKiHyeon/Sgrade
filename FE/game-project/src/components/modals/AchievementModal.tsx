@@ -47,7 +47,6 @@ function sortMissions(list: MissionItem[]): MissionItem[] {
 
 export default function AchievementModal({ onClose }: AchievementModalProps) {
   const { accessToken } = useUserStore();
-
   const [status, setStatus] = useState<DailyMissionStatus | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [rewardMsg, setRewardMsg] = useState("");

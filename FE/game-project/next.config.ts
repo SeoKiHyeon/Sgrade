@@ -3,6 +3,7 @@ import withPWAInit from "@ducanh2912/next-pwa";
 const { withSentryConfig } = require("@sentry/nextjs");
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   turbopack: {},
   images: {
     remotePatterns: [
@@ -35,8 +36,8 @@ const nextConfig: NextConfig = {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || 'https://j14e204.p.ssafy.io:8001';
     return [
       {
-        source: '/api/:path*',
-        destination: `${apiBase}/api/:path*`,
+        source: '/api/v1/:path*',
+        destination: `${apiBase}/api/v1/:path*`,
       },
     ];
   },

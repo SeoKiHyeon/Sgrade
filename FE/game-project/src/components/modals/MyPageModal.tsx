@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
-import { signOut } from "next-auth/react";
 import client from "@/lib/axios";
 import { useRouter } from "next/navigation";
 
@@ -89,8 +88,10 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
     }
   };
 
-  const handleLogout = async () => {
-    await signOut({ redirect: false });
+  const handleLogout = () => {
+    if (useUserStore.getState().isGuest) {
+      localStorage.removeItem('guest-uuid');
+    }
     logout();
     clearUser();
   };
@@ -103,7 +104,6 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
       });
 
       if (response.data.success) {
-        await signOut({ redirect: false });
         logout();
         clearUser();
         onClose();
