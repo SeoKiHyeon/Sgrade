@@ -79,7 +79,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             // SecurityContext 에 인증 정보 설정 (provider를 identifier로 활용)
-            CurrentUserPrincipal principal = new CurrentUserPrincipal(user.getUserId(), user.getProvider());
+            CurrentUserPrincipal principal = new CurrentUserPrincipal(user.getUserId());
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     principal, null, Collections.emptyList()
             );

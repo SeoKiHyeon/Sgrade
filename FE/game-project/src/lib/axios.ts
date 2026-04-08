@@ -2,7 +2,7 @@
 import axios, { AxiosInstance } from 'axios';
 
 const axiosInstance: AxiosInstance = axios.create({
-    baseURL: typeof window !== 'undefined' ? '' : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'),
+    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
     headers: {
         'Content-Type': 'application/json',
     },
@@ -25,7 +25,13 @@ axiosInstance.interceptors.response.use(
         const url = error?.config?.url ?? '';
 
         // 로그인 요청 자체의 401은 무시 (아직 인증 전)
-        if (error?.response?.status === 401 && !url.includes('/auth/login')) {
+        if (error?.response?.status === 401 && !url.includes('/auth/')) {
+            // 게스트/미인증 상태(토큰 없음)는 세션 만료 모달 표시 안 함
+            const { useUserStore } = await import('@/store/useUserStore');
+            if (!useUserStore.getState().accessToken) {
+                return Promise.reject(error);
+            }
+
             // 이미 재시도한 요청이면 더 이상 갱신 시도하지 않고 모달 표시
             if (error.config?._retried) {
                 import('@/store/useGameStore').then(({ useGameStore }) => {

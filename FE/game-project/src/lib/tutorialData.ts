@@ -11,7 +11,6 @@ export interface TutorialCard {
   enhanceSuccessCount: number;
 }
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 function randStat() { return Math.floor(Math.random() * 3) + 3; }
 
@@ -22,7 +21,7 @@ export function generateTutorialCard(drawIndex: number): TutorialCard {
     cardId: -(drawIndex + 1),
     grade: 'D',
     name: names[drawIndex % 3],
-    imageUrl: `${ASSET_BASE}/assets/cards/dRank/${imgs[drawIndex % 3]}.webp`,
+    imageUrl: `/assets/cards/dRank/${imgs[drawIndex % 3]}.webp`,
     skill1: { skillType: 'BE', value: randStat() },
     skill2: { skillType: 'FE', value: randStat() },
     skill3: { skillType: 'INF', value: randStat() },
@@ -37,7 +36,7 @@ export function generateSynthesisCard(): TutorialCard {
     cardId: -100,
     grade: 'C',
     name: '오하린',
-    imageUrl: `${ASSET_BASE}/assets/cards/cRank/C_9.webp`,
+    imageUrl: `/assets/cards/cRank/C_9.webp`,
     skill1: { skillType: 'DESIGN', value: 30 },
     skill2: { skillType: 'DBA', value: 30 },
     skill3: { skillType: 'INF', value: 30 },

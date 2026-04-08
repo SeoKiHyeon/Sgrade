@@ -23,8 +23,9 @@ export default function KakaoCallbackPage() {
       }
 
       try {
-        // 인가코드 → BE에서 카카오 토큰 교환 + 로그인 처리 (Next.js 프록시 경유)
-        const loginRes = await fetch("/api/v1/auth/kakao", {
+        // 인가코드 → BE 직접 호출로 카카오 토큰 교환 + 로그인 처리
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+        const loginRes = await fetch(`${apiUrl}/api/v1/auth/kakao`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ code }),

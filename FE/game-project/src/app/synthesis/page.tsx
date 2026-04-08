@@ -9,7 +9,6 @@ import { SynthesisAnimationOverlay } from "./SynthesisAnimationOverlay";
 import { sendGAEvent } from "@/lib/gtag";
 import "./synthesis.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // --- 공용 JS 9-slice 컴포넌트 ---
 interface NineSliceBoxProps {
@@ -72,7 +71,7 @@ function normalizeSkillType(type: string): string {
 }
 
 function getSkillIcon(type: string): string {
-  return `${ASSET_BASE}/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
+  return `/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
 }
 
 const SKILL_ICON_STYLE: React.CSSProperties = { height: '1em', width: 'auto', verticalAlign: 'middle', imageRendering: 'pixelated', display: 'inline-block' };
@@ -586,7 +585,7 @@ export default function SynthesisPage() {
       {/* 상단 타이틀 */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
         <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+          src={`/assets/008/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
           framePadding={14}
           borderScale={0.4}
@@ -633,7 +632,7 @@ export default function SynthesisPage() {
           {tutorialQuestStep === 41 && selectedCards.length < minSlots && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '0.5cqw' }}>
               <img
-                src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+                src={`/assets/tutorial/arrow.webp`}
                 alt=""
                 className="tutorial-arrow-y"
                 style={{ display: 'block', height: '4.7cqw', width: 'auto', imageRendering: 'pixelated', pointerEvents: 'none' }}
@@ -643,7 +642,7 @@ export default function SynthesisPage() {
               </span>
             </div>
           )}
-          <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
+          <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
             {toastMsg && (
               <div className="synthesis-toast">{toastMsg}</div>
             )}
@@ -752,7 +751,7 @@ export default function SynthesisPage() {
 
         {/* ──── 우측: 합성 카드 배치 패널 (퀘스트 Phase2 스타일) ──── */}
         <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questInf_000.webp`}
+          src={`/assets/008/questInf_000.webp`}
           slice={[121, 248, 85, 248]}
           framePadding={20}
           borderScale={0.5}
@@ -765,7 +764,7 @@ export default function SynthesisPage() {
                 <span className="tabular-nums">{gold.toLocaleString()}</span>
                 <span className="currency-unit">G</span>
               </div>
-              <img src={`${ASSET_BASE}/assets/002/coin_002.webp`} alt="gold" className="currency-icon" />
+              <img src={`/assets/002/coin_002.webp`} alt="gold" className="currency-icon" />
             </div>
           </div>
 
@@ -786,7 +785,7 @@ export default function SynthesisPage() {
               {synthMode === 'manual' ? (
                 <>
                   {/* 합성 제목 + 카드 배치 현황판 */}
-                  <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-drop-box">
+                  <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-drop-box">
                     <div className="synthesis-info-title">카드 합성</div>
                     <div className="synthesis-info-subtitle">
                       카드 배치 : {selectedCards.length} / {selectedGrade === 'S' ? '2' : `${minSlots}~${maxSlots}`}장
@@ -831,7 +830,7 @@ export default function SynthesisPage() {
                   </NineSliceBox>
 
                   {/* 합성 확률 박스 */}
-                  <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-info-box synthesis-info-box-full">
+                  <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-info-box synthesis-info-box-full">
                     <div className="synthesis-info-box-label">합성 확률 및 비용</div>
                     <div className="synthesis-info-box-text">
                       {selectedGrade ? (
@@ -848,7 +847,7 @@ export default function SynthesisPage() {
                   {/* 합성하기 / 초기화 버튼 */}
                   <div className="synthesis-action-buttons">
                     <NineSliceBox
-                      src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+                      src={`/assets/008/questCard_000.webp`}
                       slice={[200, 208, 200, 208]}
                       framePadding={14}
                       borderScale={0.4}
@@ -860,7 +859,7 @@ export default function SynthesisPage() {
                     <div style={{ position: 'relative' }}>
                       {tutorialQuestStep === 41 && selectedCards.length >= minSlots && !synthArrowDismissed && (
                         <img
-                          src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+                          src={`/assets/tutorial/arrow.webp`}
                           alt=""
                           className="tutorial-arrow-y"
                           style={{
@@ -872,7 +871,7 @@ export default function SynthesisPage() {
                         />
                       )}
                       <NineSliceBox
-                        src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+                        src={`/assets/008/questCard_000.webp`}
                         slice={[200, 208, 200, 208]}
                         framePadding={14}
                         borderScale={0.4}
@@ -887,7 +886,7 @@ export default function SynthesisPage() {
               ) : (
                 <>
                   {/* 자동 선택: 카드 미리보기 */}
-                  <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-drop-box">
+                  <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-drop-box">
                     <div className="synthesis-info-title">자동 선택</div>
                     <div className="synthesis-info-subtitle">
                       {autoGrade}등급 카드 {autoCount}장 자동 선택 → {getNextGrade(autoGrade)}등급 도전
@@ -932,7 +931,7 @@ export default function SynthesisPage() {
                   </NineSliceBox>
 
                   {/* 자동 합성 설정 */}
-                  <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-info-box synthesis-info-box-full">
+                  <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="synthesis-info-box synthesis-info-box-full">
                     <div className="synthesis-info-box-label">설정</div>
                     <div className="synthesis-info-box-text">
                       <div className="synthesis-auto-row">
@@ -977,7 +976,7 @@ export default function SynthesisPage() {
                   {/* 자동 합성 실행 버튼 */}
                   <div className="synthesis-action-buttons">
                     <NineSliceBox
-                      src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+                      src={`/assets/008/questCard_000.webp`}
                       slice={[200, 208, 200, 208]}
                       framePadding={14}
                       borderScale={0.4}
@@ -1014,7 +1013,7 @@ export default function SynthesisPage() {
 
               <div className="synthesis-action-buttons">
                 <NineSliceBox
-                  src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+                  src={`/assets/008/questCard_000.webp`}
                   slice={[200, 208, 200, 208]}
                   framePadding={14}
                   borderScale={0.4}

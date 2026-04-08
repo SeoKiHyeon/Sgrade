@@ -89,9 +89,6 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
   };
 
   const handleLogout = () => {
-    if (useUserStore.getState().isGuest) {
-      localStorage.removeItem('guest-uuid');
-    }
     logout();
     clearUser();
   };
@@ -174,9 +171,7 @@ export default function MyPageModal({ onClose, isOnboarding = false }: MyPageMod
             회원 탈퇴
           </button>
         </div>
-
       </div>
-
 
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#8ea4b8]/80 font-dot pointer-events-auto">

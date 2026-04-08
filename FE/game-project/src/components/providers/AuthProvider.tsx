@@ -2,8 +2,7 @@
 
 import { useAuth } from '@/hooks/useAuth';
 import { useUserStore } from '@/store/useUserStore';
-import { useFCMToken } from '@/hooks/useFCMToken';
-import { useFCMNotification } from '@/hooks/useFCMNotification';
+import { useSSENotification } from '@/hooks/useSSENotification';
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -12,8 +11,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
   const { isAuthenticated, isNewUser, accessToken } = useUserStore();
 
-  useFCMToken(accessToken);
-  useFCMNotification(accessToken);
+  useSSENotification(accessToken);
   const router = useRouter();
   const pathname = usePathname();
 

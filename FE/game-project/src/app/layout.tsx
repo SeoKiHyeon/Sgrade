@@ -22,6 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const kakaoJsKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
   return (
     <html lang="ko">
@@ -44,14 +45,17 @@ export default function RootLayout({
           crossOrigin="anonymous"
           strategy="afterInteractive"
         />
+        {kakaoJsKey && (
+          <Script id="kakao-init" strategy="afterInteractive">
+            {`if(window.Kakao&&!window.Kakao.isInitialized()){window.Kakao.init('${kakaoJsKey}');}`}
+          </Script>
+        )}
         {/* Google Analytics */}
         {gaId && (
           <>
-            {/* 1단계: gtag 스텁 즉시 정의 — 페이지 로드 직후 이벤트도 dataLayer에 큐잉됨 */}
             <Script id="google-analytics-stub" strategy="beforeInteractive">
               {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}`}
             </Script>
-            {/* 2단계: gtag.js 로드 후 큐 처리 + GA 설정 */}
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
               strategy="afterInteractive"
