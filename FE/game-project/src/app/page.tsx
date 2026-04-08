@@ -1,37 +1,70 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-import { usePrivy } from "@privy-io/react-auth";
+import { useEffect } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
+import { getDeviceId } from "@/lib/deviceId";
 
-function LoadingDots() {
-  const [count, setCount] = useState(1);
-  useEffect(() => {
-    const id = setInterval(() => setCount(c => c >= 3 ? 1 : c + 1), 400);
-    return () => clearInterval(id);
-  }, []);
-  return <span className="inline-block w-10 text-left">{'.'.repeat(count)}</span>;
+declare global {
+  interface Window {
+    Kakao: any;
+  }
 }
 
 const GameCanvas = dynamic(() => import("@/components/GameCanvas"), { ssr: false });
 const MainHUD = dynamic(() => import("@/components/MainHUD"), { ssr: false });
 
 const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const KAKAO_REST_API_KEY = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY!;
+const KAKAO_REDIRECT_URI = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI!;
 
 export default function Home() {
-  const { login, logout, authenticated, ready } = usePrivy();
   const { isAuthenticated, isNewUser, nickname } = useUserStore();
   const { gameStatus, setNickname, startGame, setGameStatus, isHUDModalOpen, setTutorialActive, setTutorialIsNewUser } = useGameStore();
-  const [syncTimedOut, setSyncTimedOut] = useState(false);
+  const kakaoLogin = () => {
+    const redirectUri = KAKAO_REDIRECT_URI || `${window.location.origin}/auth/callback`;
+    const url = new URL('https://kauth.kakao.com/oauth/authorize');
+    url.searchParams.set('client_id', KAKAO_REST_API_KEY);
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('response_type', 'code');
+    window.location.href = url.toString();
+  };
 
-  // Problem 1: 인증 완료 시 게임 상태 동기화 (useUserStore 기준)
+  const guestLogin = async () => {
+    const guestId = await getDeviceId();
+
+    try {
+      const res = await fetch(`${window.location.origin}/api/v1/auth/guest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: guestId }),
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        const { accessToken, refreshToken, isNewUser } = data.data;
+        useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: true });
+        if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
+        useGameStore.getState().setNickname('게스트');
+        useGameStore.getState().setResources(0, 0);
+        useGameStore.getState().resetTutorialState();
+        return;
+      }
+    } catch {
+      // BE 미구현 시 로컬 모드로 폴백
+    }
+
+    // BE 없을 때 로컬 전용 폴백
+    useUserStore.getState().setAuth('guest', { isNewUser: false, nickname: '게스트', isGuest: true });
+    useGameStore.getState().setNickname('게스트');
+    useGameStore.getState().setResources(0, 0);
+    useGameStore.getState().resetTutorialState();
+  };
+
   useEffect(() => {
-    // 우리 서비스 인증 완료 + 기존 유저 → 게임 시작
     if (isAuthenticated && isNewUser === false && gameStatus !== 'PLAYING') {
       if (nickname) setNickname(nickname);
-      // 신규 유저 튜토리얼 플래그 확인 (NicknameModal에서 설정)
       if (sessionStorage.getItem('tutorialPending') === '1') {
         sessionStorage.removeItem('tutorialPending');
         setTutorialIsNewUser(true);
@@ -39,45 +72,20 @@ export default function Home() {
       }
       startGame();
     }
-    // 로그아웃 시 게임 상태 초기화
     if (!isAuthenticated && gameStatus === 'PLAYING') {
       setGameStatus('IDLE');
     }
   }, [isAuthenticated, isNewUser, nickname, gameStatus, setNickname, startGame, setGameStatus, setTutorialActive]);
 
-
-  // 서버 동기화 20초 타임아웃
-  useEffect(() => {
-    const isSyncing = authenticated && !isAuthenticated;
-    if (!isSyncing) {
-      setSyncTimedOut(false);
-      return;
-    }
-    const timer = setTimeout(() => setSyncTimedOut(true), 20000);
-    return () => clearTimeout(timer);
-  }, [authenticated, isAuthenticated]);
-
-  // Privy SDK 초기화 전
-  if (!ready) {
-    return (
-      <div className="bg-black text-white h-screen flex items-center justify-center font-dot text-4xl">
-        LOADING<LoadingDots />
-      </div>
-    );
-  }
-
-  // Privy 인증은 됐지만 BE 연동 대기 중 (useAuth.ts가 처리)
-  const isSyncing = authenticated && !isAuthenticated;
-
   return (
     <main className="absolute inset-0 overflow-hidden bg-black text-white font-dot">
-      {/* 0. 게임 캔버스 (배경, PLAYING 상태에서만 표시) */}
+      {/* 게임 캔버스 */}
       <div className="absolute inset-0 z-0">
         <GameCanvas />
       </div>
 
-      {/* 0-1. 로그인/동기화 배경 이미지 (nginx static) */}
-      {!authenticated && (
+      {/* 로그인 전 배경 이미지 */}
+      {!isAuthenticated && (
         <div className="absolute inset-0 z-[1]">
           <img
             src={`${ASSET_BASE}/assets/001/city_bg.webp`}
@@ -88,49 +96,31 @@ export default function Home() {
         </div>
       )}
 
-      {/* 1. 로그인 전 */}
-      {!authenticated && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4">
+      {/* 로그인 전 */}
+      {!isAuthenticated && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 translate-y-[105px]">
           <button
-            onClick={() => login()}
-            className="flex items-center gap-3 bg-white text-[#3c4043] px-5 py-2.5 rounded border border-[#dadce0] text-base font-semibold font-sans transition-colors shadow hover:bg-[#f8f9fa] hover:border-[#d2e3fc] active:bg-[#f1f3f4] translate-y-[105px]"
+            onClick={kakaoLogin}
+            className="flex items-center gap-3 bg-[#FEE500] text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-[#F0D800] active:bg-[#E8CE00]"
           >
-            <img src="https://authjs.dev/img/providers/google.svg" alt="Google" className="w-5 h-5" />
-            <span>Google로 계속하기</span>
+            <img src="/assets/kakao_logo.svg" alt="Kakao" className="w-5 h-5" />
+            <span>카카오로 계속하기</span>
+          </button>
+          <button
+            onClick={guestLogin}
+            className="flex items-center gap-3 bg-white text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-gray-100 active:bg-gray-200"
+          >
+            <span>게스트로 시작하기</span>
           </button>
         </div>
       )}
 
-      {/* 2. 서버 동기화 중 (Privy 로그인 완료 → BE 연동 대기) */}
-      {isSyncing && !syncTimedOut && (
-        <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-[#8ea4b8]/80 font-dot text-white">
-          <div className="w-16 h-16 border-8 border-t-yellow-400 border-white/20 rounded-full animate-spin mb-6" />
-          <p className="text-2xl animate-pulse drop-shadow-md font-bold text-yellow-100">서버와 동기화 중...</p>
-        </div>
-      )}
-
-      {/* 2-1. 동기화 타임아웃 모달 */}
-      {syncTimedOut && (
-        <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/60 font-dot">
-          <div className="bg-[#b0c4de] p-8 border-4 border-[#6b859e] shadow-[8px_8px_0px_#4a5d73] flex flex-col items-center gap-6 max-w-sm text-center">
-            <p className="text-slate-900 font-bold text-xl">서버와의 연결이 끊어졌습니다.</p>
-            <p className="text-slate-700 text-base">다시 접속해주세요.</p>
-            <button
-              onClick={() => { setSyncTimedOut(false); logout(); }}
-              className="px-6 py-2 bg-[#4a5d73] text-white border-2 border-[#2a3d53] shadow-[3px_3px_0px_#1a2d43] active:translate-y-0.5 active:shadow-none font-bold text-base"
-            >
-              확인
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* HUD 모달 오픈 시 Phaser 캔버스 클릭 차단 (fixed → root 스태킹 컨텍스트에서 canvas z-0 위에 위치) */}
+      {/* HUD 모달 오픈 시 Phaser 캔버스 클릭 차단 */}
       {isHUDModalOpen && (
         <div className="fixed inset-0 z-[35] pointer-events-auto" />
       )}
 
-      {/* 3. 메인 HUD (PLAYING) */}
+      {/* 메인 HUD (PLAYING) */}
       {gameStatus === "PLAYING" && (
         <div className="absolute inset-0 z-40 pointer-events-none">
           <MainHUD />

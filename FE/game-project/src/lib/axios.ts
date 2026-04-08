@@ -2,14 +2,14 @@
 import axios, { AxiosInstance } from 'axios';
 
 const axiosInstance: AxiosInstance = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+    baseURL: typeof window !== 'undefined' ? '' : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'),
     headers: {
         'Content-Type': 'application/json',
     },
 });
 
 /**
- * Privy의 getAccessToken 함수 참조.
+ * NextAuth 세션에서 accessToken을 가져오는 함수 참조.
  * useAuth 훅이 인증 완료 후 setTokenRefresher()로 등록한다.
  */
 let _getAccessToken: (() => Promise<string | null>) | null = null;
@@ -34,7 +34,7 @@ axiosInstance.interceptors.response.use(
                 return Promise.reject(error);
             }
 
-            // Privy 토큰 갱신 시도
+            // 토큰 갱신 시도
             if (_getAccessToken) {
                 try {
                     const newToken = await _getAccessToken();

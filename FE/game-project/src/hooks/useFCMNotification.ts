@@ -1,47 +1,51 @@
 "use client";
 
 import { useEffect } from "react";
-import { onMessage } from "firebase/messaging";
-import { getFirebaseMessaging } from "@/lib/firebase";
 import { useGameStore } from "@/store/useGameStore";
 
 export function useFCMNotification(accessToken: string | null) {
   useEffect(() => {
-    if (!accessToken) return;
+    if (!accessToken || typeof window === 'undefined') return;
 
     let unsubscribe: (() => void) | null = null;
 
     const subscribe = async () => {
-      const messaging = await getFirebaseMessaging();
-      if (!messaging) return;
+      try {
+        const [{ onMessage }, { getFirebaseMessaging }] = await Promise.all([
+          import('firebase/messaging'),
+          import('@/lib/firebase'),
+        ]);
 
-      // 탭이 열려있는 상태(포그라운드)에서 메시지 수신
-      unsubscribe = onMessage(messaging, (payload) => {
-        const { pushNotification, finishQuestByQuestId, triggerMarketRefresh } =
-          useGameStore.getState();
+        const messaging = await getFirebaseMessaging();
+        if (!messaging) return;
 
-        const title = payload.notification?.title ?? "알림";
-        const body = payload.notification?.body ?? "";
-        const data = payload.data ?? {};
-        const eventType = data.eventType ?? "";
+        unsubscribe = onMessage(messaging, (payload) => {
+          const { pushNotification, finishQuestByQuestId, triggerMarketRefresh } =
+            useGameStore.getState();
 
-        // 이벤트 종류에 따라 게임 상태 업데이트
-        if (eventType === "quest-complete") {
-          const questId = Number(data.questId);
-          if (questId) finishQuestByQuestId(questId);
-        }
+          const title = payload.notification?.title ?? "알림";
+          const body = payload.notification?.body ?? "";
+          const data = payload.data ?? {};
+          const eventType = data.eventType ?? "";
 
-        if (
-          eventType === "market.sell.ready" ||
-          eventType === "market.sell.completed" ||
-          eventType === "market.buy.completed"
-        ) {
-          triggerMarketRefresh();
-        }
+          if (eventType === "quest-complete") {
+            const questId = Number(data.questId);
+            if (questId) finishQuestByQuestId(questId);
+          }
 
-        // 인앱 알림 표시
-        pushNotification(title, body);
-      });
+          if (
+            eventType === "market.sell.ready" ||
+            eventType === "market.sell.completed" ||
+            eventType === "market.buy.completed"
+          ) {
+            triggerMarketRefresh();
+          }
+
+          pushNotification(title, body);
+        });
+      } catch {
+        // firebase 미설정 환경에서는 무시
+      }
     };
 
     subscribe();

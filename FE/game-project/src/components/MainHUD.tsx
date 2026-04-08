@@ -51,7 +51,6 @@ export default function MainHUD() {
     tutorialQuestStep, setTutorialQuestStep,
     setTutorialGachaCount, setTutorialScriptId,
     quests,
-    setDailyMissionModalOpen,
     claimableAchievementCount,
   } = useGameStore();
   const { accessToken, level: userLevel } = useUserStore();
