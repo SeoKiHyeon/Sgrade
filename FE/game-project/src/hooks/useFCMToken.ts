@@ -5,6 +5,13 @@ import { getFirebaseMessaging } from "@/lib/firebase";
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+/** 알림 권한 요청 (최초 1회, 로그인 후 호출) */
+export async function requestNotificationPermission(): Promise<NotificationPermission> {
+  if (!("Notification" in window)) return "denied";
+  if (Notification.permission !== "default") return Notification.permission;
+  return await Notification.requestPermission();
+}
+
 export function useFCMToken(accessToken: string | null) {
   useEffect(() => {
     if (!accessToken) return;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useGameStore } from "@/store/useGameStore";
-import { requestNotificationPermission } from "@/hooks/useSSENotification";
+import { requestNotificationPermission } from "@/hooks/useFCMToken";
 
 interface NotificationModalProps {
   onClose: () => void;
