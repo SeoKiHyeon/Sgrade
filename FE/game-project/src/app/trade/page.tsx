@@ -275,7 +275,7 @@ export default function TradePage() {
   const histListRef = useRef<HTMLDivElement>(null);
   const histScroll = useCustomScroll(histListHeight, histWrapHeight);
 
-  const getToken = useCallback(async () => accessToken || await getAccessToken(), [accessToken]);
+  const getToken = useCallback(async () => accessToken, [accessToken]);
 
   // ── 구매 목록 fetch (BE는 파라미터 미지원 → 전체 조회 후 FE 클라이언트 필터링) ──
   const fetchListings = useCallback(async () => {

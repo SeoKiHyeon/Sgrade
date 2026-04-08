@@ -36,11 +36,9 @@ const CATEGORY_LABEL: Record<MissionCategory, string> = {
 
 function sortMissions(list: MissionItem[]): MissionItem[] {
   return [...list].sort((a, b) => {
-    // 달성했고 미수령 → 맨 위
     const aClaimable = a.completed && !a.rewardClaimed;
     const bClaimable = b.completed && !b.rewardClaimed;
     if (aClaimable !== bClaimable) return aClaimable ? -1 : 1;
-    // 수령 완료 → 맨 아래
     if (a.rewardClaimed !== b.rewardClaimed) return a.rewardClaimed ? 1 : -1;
     return 0;
   });
