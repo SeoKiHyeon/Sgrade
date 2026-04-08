@@ -12,10 +12,6 @@ public final class SecurityUtil {
         return getCurrentPrincipal().userId();
     }
 
-    public static String getCurrentPrivyId() {
-        return getCurrentPrincipal().privyId();
-    }
-
     private static CurrentUserPrincipal getCurrentPrincipal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUserPrincipal principal)) {
