@@ -18,7 +18,5 @@ public class LoginResponse {
     // 발급된 JWT refreshToken
     private String refreshToken;
 
-    // 신규 유저 여부 (true: 회원가입, false: 기존 로그인)
-    @JsonProperty("isNewUser")
     private boolean isNewUser;
 }
