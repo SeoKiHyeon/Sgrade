@@ -18,7 +18,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    // PrivyAuthenticationFilter → JwtAuthenticationFilter 로 교체
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Bean
