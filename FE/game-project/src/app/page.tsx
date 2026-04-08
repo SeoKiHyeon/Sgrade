@@ -1,20 +1,35 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useCallback } from "react";
+import { useEffect } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
+
+declare global {
+  interface Window {
+    Kakao: any;
+  }
+}
 
 const GameCanvas = dynamic(() => import("@/components/GameCanvas"), { ssr: false });
 const MainHUD = dynamic(() => import("@/components/MainHUD"), { ssr: false });
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const KAKAO_REST_API_KEY = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY!;
+const KAKAO_REDIRECT_URI = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI!;
 
 export default function Home() {
-  const { isAuthenticated, isNewUser, nickname, setAuth } = useUserStore();
+  const { isAuthenticated, isNewUser, nickname } = useUserStore();
   const { gameStatus, setNickname, startGame, setGameStatus, isHUDModalOpen, setTutorialActive, setTutorialIsNewUser } = useGameStore();
 
-  // 인증 완료 시 게임 상태 동기화
+  const kakaoLogin = () => {
+    const redirectUri = KAKAO_REDIRECT_URI || `${window.location.origin}/auth/callback`;
+    const url = new URL('https://kauth.kakao.com/oauth/authorize');
+    url.searchParams.set('client_id', KAKAO_REST_API_KEY);
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('response_type', 'code');
+    window.location.href = url.toString();
+  };
+
   useEffect(() => {
     if (isAuthenticated && isNewUser === false && gameStatus !== 'PLAYING') {
       if (nickname) setNickname(nickname);
@@ -30,13 +45,9 @@ export default function Home() {
     }
   }, [isAuthenticated, isNewUser, nickname, gameStatus, setNickname, startGame, setGameStatus, setTutorialActive]);
 
-  const handleGuestLogin = useCallback(() => {
-    setAuth('', { isNewUser: false, nickname: '게스트' });
-  }, [setAuth]);
-
   return (
     <main className="absolute inset-0 overflow-hidden bg-black text-white font-dot">
-      {/* 게임 캔버스 (배경, PLAYING 상태에서만 표시) */}
+      {/* 게임 캔버스 */}
       <div className="absolute inset-0 z-0">
         <GameCanvas />
       </div>
@@ -45,7 +56,7 @@ export default function Home() {
       {!isAuthenticated && (
         <div className="absolute inset-0 z-[1]">
           <img
-            src={`${ASSET_BASE}/assets/001/city_bg.webp`}
+            src="/assets/001/city_bg.webp"
             alt=""
             className="w-full h-full object-cover"
             draggable={false}
@@ -53,14 +64,15 @@ export default function Home() {
         </div>
       )}
 
-      {/* 로그인 버튼 */}
+      {/* 카카오 로그인 버튼 */}
       {!isAuthenticated && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4">
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 translate-y-[105px]">
           <button
-            onClick={handleGuestLogin}
-            className="flex items-center gap-3 bg-white text-[#3c4043] px-5 py-2.5 rounded border border-[#dadce0] text-base font-semibold font-sans transition-colors shadow hover:bg-[#f8f9fa] hover:border-[#d2e3fc] active:bg-[#f1f3f4] translate-y-[105px]"
+            onClick={kakaoLogin}
+            className="flex items-center gap-3 bg-[#FEE500] text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-[#F0D800] active:bg-[#E8CE00]"
           >
-            <span>게스트로 시작하기</span>
+            <img src="/assets/kakao_logo.svg" alt="Kakao" className="w-5 h-5" />
+            <span>카카오로 계속하기</span>
           </button>
         </div>
       )}

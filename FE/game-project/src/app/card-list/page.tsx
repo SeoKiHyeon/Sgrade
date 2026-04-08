@@ -148,10 +148,7 @@ export default function CardListPage() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
   // --- 인증 토큰 ---
-  const getAuthToken = useCallback(async () => {
-    // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰
-    return useUserStore.getState().accessToken;
-  }, []);
+  const getAuthToken = useCallback(async () => useUserStore.getState().accessToken, []);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
   useEffect(() => {

@@ -3,7 +3,6 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useGameStore } from "@/store/useGameStore";
-import { useUserStore } from "@/store/useUserStore";
 import api from "@/lib/axios";
 import { getSynthesisProb, getSynthesisCost, getNextGrade, getRequiredCardCount } from "@/lib/synthesisLogic";
 import { SynthesisAnimationOverlay } from "./SynthesisAnimationOverlay";
@@ -173,9 +172,7 @@ export default function SynthesisPage() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
   // --- 인증 토큰 ---
-  const getAuthToken = useCallback(async () => {
-    return accessToken;
-  }, [accessToken]);
+  const getAuthToken = useCallback(async () => accessToken, [accessToken]);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
   useEffect(() => {

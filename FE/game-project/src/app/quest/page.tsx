@@ -393,10 +393,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   // --- BE 책상 템플릿 ID 매핑 ---
   const [beDeskTemplateId, setBeDeskTemplateId] = useState<number | null>(null);
 
-  const getAuthToken = useCallback(async () => {
-    // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰 (gameStore.accessToken은 항상 null)
-    return useUserStore.getState().accessToken;
-  }, []);
+  const getAuthToken = useCallback(async () => useUserStore.getState().accessToken, []);
 
   // selectingDeskId (0-based FE index) → BE deskTemplateId 변환
   useEffect(() => {
@@ -1335,10 +1332,7 @@ export default function QuestPage() {
   const [showAllBusyModal, setShowAllBusyModal] = useState(false);
 
   // --- 인증 토큰 가져오기 ---
-  const getAuthToken = useCallback(async () => {
-    // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰 (gameStore.accessToken은 항상 null)
-    return useUserStore.getState().accessToken;
-  }, []);
+  const getAuthToken = useCallback(async () => useUserStore.getState().accessToken, []);
 
   // --- 메인 퀘스트 조회 ---
   // chapterNumber 파라미터 제거: BE는 user.level로 챕터를 결정하므로 FE에서 전송 불필요

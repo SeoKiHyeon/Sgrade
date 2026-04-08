@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
-import PrivyProviderWrapper from "@/components/providers/PrivyProviderWrapper";
 import AuthProvider from "@/components/providers/AuthProvider";
 import BottomNavBar from "@/components/BottomNavBar";
 import GlobalModals from "@/components/GlobalModals";
@@ -23,6 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const kakaoJsKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
   return (
     <html lang="ko">
@@ -36,16 +36,26 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
         <meta
           httpEquiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://auth.privy.io; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://j14e204.p.ssafy.io:8001 http://localhost:8080; connect-src 'self' https: http://localhost:8080 https://auth.privy.io wss://auth.privy.io https://j14e204.p.ssafy.io:8001; frame-src 'self' https://auth.privy.io;"
+          content="default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://t1.kakaocdn.net https://t1.kakao.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://j14e204.p.ssafy.io:8001 http://localhost:8080; connect-src 'self' https: http://localhost:8080 https://j14e204.p.ssafy.io:8001 https://kauth.kakao.com https://kapi.kakao.com; frame-src 'self' https://kauth.kakao.com;"
         />
+        {/* Kakao JS SDK */}
+        <Script
+          src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"
+          integrity="sha384-TiCUE00h649CAMonG018J2ujOgDKW/kVWlChEuu4jK2vxfAAD0eZxzCKakxg55G4"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
+        {kakaoJsKey && (
+          <Script id="kakao-init" strategy="afterInteractive">
+            {`if(window.Kakao&&!window.Kakao.isInitialized()){window.Kakao.init('${kakaoJsKey}');}`}
+          </Script>
+        )}
         {/* Google Analytics */}
         {gaId && (
           <>
-            {/* 1단계: gtag 스텁 즉시 정의 — 페이지 로드 직후 이벤트도 dataLayer에 큐잉됨 */}
             <Script id="google-analytics-stub" strategy="beforeInteractive">
               {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}`}
             </Script>
-            {/* 2단계: gtag.js 로드 후 큐 처리 + GA 설정 */}
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
               strategy="afterInteractive"
@@ -68,15 +78,13 @@ export default function RootLayout({
         </div>
         <div className="app-container">
           <div className="game-wrapper">
-            <PrivyProviderWrapper>
-              <AuthProvider>
-                {children}
-                <BottomNavBar />
-                <GlobalModals />
-              </AuthProvider>
-            </PrivyProviderWrapper>
+            <AuthProvider>
+              {children}
+              <BottomNavBar />
+              <GlobalModals />
+            </AuthProvider>
           </div>
-          {/* 포털 루트: game-wrapper transform 영향 없이 position:fixed 사용 가능 */}
+          {/* 포털 루트: game-wrapper transform 영향 없이 position:fixed 사용 가능 */>
           <div id="portal-root" />
         </div>
       </body>

@@ -9,7 +9,7 @@ const axiosInstance: AxiosInstance = axios.create({
 });
 
 /**
- * Privy의 getAccessToken 함수 참조.
+ * NextAuth 세션에서 accessToken을 가져오는 함수 참조.
  * useAuth 훅이 인증 완료 후 setTokenRefresher()로 등록한다.
  */
 let _getAccessToken: (() => Promise<string | null>) | null = null;
@@ -25,18 +25,18 @@ axiosInstance.interceptors.response.use(
         const url = error?.config?.url ?? '';
 
         // 로그인 요청 자체의 401은 무시 (아직 인증 전)
-        if (error?.response?.status === 401 && !url.includes('/auth/login')) {
+        if (error?.response?.status === 401 && !url.includes('/auth/')) {
+            // 게스트/미인증 상태(토큰 없음)는 세션 만료 모달 표시 안 함
+            const { useUserStore } = await import('@/store/useUserStore');
+            if (!useUserStore.getState().accessToken) {
+                return Promise.reject(error);
+            }
+
             // 이미 재시도한 요청이면 더 이상 갱신 시도하지 않고 모달 표시
             if (error.config?._retried) {
                 import('@/store/useGameStore').then(({ useGameStore }) => {
                     useGameStore.getState().setSessionExpiredModal(true);
                 });
-                return Promise.reject(error);
-            }
-
-            // 게스트 모드(토큰 없음)이면 세션 만료 모달 없이 그냥 reject
-            const { useUserStore } = await import('@/store/useUserStore');
-            if (!useUserStore.getState().accessToken) {
                 return Promise.reject(error);
             }
 

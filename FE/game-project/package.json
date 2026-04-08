@@ -2,29 +2,52 @@
   "name": "game-project",
   "version": "0.1.0",
   "private": true,
+  "main": "electron/main.js",
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "electron:dev": "concurrently -k -n NEXT,ELECTRON -c blue,green \"npm run dev\" \"wait-on http://localhost:3000 && cross-env NODE_ENV=development electron .\"",
+    "electron:build": "next build && cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public && electron-builder",
+    "electron:preview": "cross-env NODE_ENV=production electron .",
     "cap:build": "next build && npx cap sync",
     "cap:sync": "npx cap sync",
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios"
   },
+  "build": {
+    "appId": "com.ssafy.e204.game",
+    "productName": "S14P21E204 Game",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      ".next/standalone/**/*",
+      "!.next/standalone/node_modules/.cache"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
   "dependencies": {
     "@capacitor/android": "^8.3.0",
-    "@capacitor/cli": "^8.3.0",
     "@capacitor/core": "^8.3.0",
-    "@capacitor/ios": "^8.3.0",
     "@ducanh2912/next-pwa": "^10.2.9",
-    "@privy-io/react-auth": "^3.17.0",
     "@sentry/nextjs": "^10.43.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
     "axios": "^1.13.6",
     "ethers": "^6.16.0",
+    "firebase": "^12.11.0",
     "image-size": "^2.0.2",
     "jsdom": "^29.0.0",
     "next": "^16.1.6",
@@ -43,11 +66,16 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "1.0.0",
+    "@capacitor/cli": "^8.3.0",
+    "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
+    "electron": "^41.1.1",
+    "electron-builder": "^26.8.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "sharp": "^0.34.5",
     "tailwindcss": "^4",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wait-on": "^9.0.4"
   }
 }

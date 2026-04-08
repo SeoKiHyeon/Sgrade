@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_ASSET_URL || '';
 
 
 
@@ -255,7 +256,7 @@ export default function GameCanvas() {
                       // API 호출 (NORMAL 버그 = +50)
                       try {
                         const token = useUserStore.getState().accessToken;
-                        const res = await fetch(`${ASSET_BASE}/api/v1/users/goldbug`, {
+                        const res = await fetch(`${API_BASE}/api/v1/users/goldbug`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                           body: JSON.stringify({ type: 'NORMAL' }),
@@ -363,7 +364,7 @@ export default function GameCanvas() {
                       // API 호출 (GOLDEN 버그 = +100)
                       try {
                         const token = useUserStore.getState().accessToken;
-                        const res = await fetch(`${ASSET_BASE}/api/v1/users/goldbug`, {
+                        const res = await fetch(`${API_BASE}/api/v1/users/goldbug`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                           body: JSON.stringify({ type: 'GOLDEN' }),

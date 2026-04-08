@@ -189,9 +189,7 @@ export default function GachaPage() {
   const canPull1 = true;
   const canPull10 = true;
 
-  const getAuthToken = useCallback(async () => {
-    return accessToken;
-  }, [accessToken]);
+  const getAuthToken = useCallback(async () => accessToken, [accessToken]);
 
   // --- 뽑기 API 호출 ---
   const handlePull = async (count: 1 | 10) => {
