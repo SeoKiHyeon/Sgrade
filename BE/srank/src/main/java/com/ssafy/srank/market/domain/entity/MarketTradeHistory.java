@@ -45,9 +45,6 @@ public class MarketTradeHistory extends BaseEntity {
     private MarketHistoryType historyType;
 
     @Column(nullable = false)
-    private String status;
-
-    @Column(nullable = false)
     private LocalDateTime eventAt;
 
     private LocalDateTime expiresAt;
@@ -65,25 +62,9 @@ public class MarketTradeHistory extends BaseEntity {
                 .nftTokenId(null)
                 .priceCoin(item.getPriceCoin())
                 .historyType(MarketHistoryType.SELL_REGISTERED)
-                .status("PENDING")
                 .eventAt(LocalDateTime.now())
                 .expiresAt(item.getExpiresAt())
                 .txHash(null)
-                .build();
-    }
-
-    public static MarketTradeHistory ofSellCompleted(MarketItem item, String txHash) {
-        return MarketTradeHistory.builder()
-                .marketItem(item)
-                .userCard(item.getUserCard())
-                .sellerUserId(item.getSellerUserId())
-                .buyerUserId(item.getBuyerUserId())
-                .nftTokenId(item.getNftTokenId())
-                .priceCoin(item.getPriceCoin())
-                .historyType(MarketHistoryType.SELL_COMPLETED)
-                .status("COMPLETED")
-                .eventAt(LocalDateTime.now())
-                .txHash(txHash)
                 .build();
     }
 
@@ -96,7 +77,6 @@ public class MarketTradeHistory extends BaseEntity {
                 .nftTokenId(item.getNftTokenId())
                 .priceCoin(item.getPriceCoin())
                 .historyType(MarketHistoryType.BUY_COMPLETED)
-                .status("COMPLETED")
                 .eventAt(LocalDateTime.now())
                 .txHash(txHash)
                 .build();

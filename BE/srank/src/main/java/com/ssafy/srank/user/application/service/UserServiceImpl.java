@@ -50,11 +50,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public String getWalletAddress(Long userId) {
-        return getActiveUser(userId).getWalletAddress();
-    }
-
-    @Override
     @Transactional
     public void updateNickname(Long userId, UpdateNicknameRequest request) {
         recordUserOperation("update_nickname", () -> {

@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 
 public record DrawContext(
         Long userId,
-        String walletAddress,
         GachaType type,
         int count,
         String clientSeed,

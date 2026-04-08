@@ -3,7 +3,6 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { pauseGameBgm, playTutorialBgm, fadeTutorialBgmOut } from './BgmPlayer';
 import { useGameStore } from '@/store/useGameStore';
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 interface DialogLine {
   text: string;
@@ -90,7 +89,7 @@ export default function TutorialStory({ onComplete }: Props) {
   const isLastStep   = sceneIdx === SCENES.length - 1 && lineIdx === currentScene.lines.length - 1;
   const isGlitch     = !!currentScene.glitch;
   const bgImage      = currentScene.bg !== 'black'
-    ? `${ASSET_BASE}/assets/tutorial/${currentScene.bg}.webp`
+    ? `/assets/tutorial/${currentScene.bg}.webp`
     : null;
 
   const showNextLine = useCallback((nextLine: number) => {

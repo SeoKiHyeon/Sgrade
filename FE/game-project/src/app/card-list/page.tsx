@@ -7,7 +7,6 @@ import { useGameStore } from "@/store/useGameStore";
 import { sendGAEvent } from "@/lib/gtag";
 import "./card-list.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // --- 공용 JS 9-slice 컴포넌트 --- 빠이빠이
 interface NineSliceBoxProps {
@@ -93,7 +92,7 @@ function normalizeSkillType(type: string): string {
 
 function getSkillIcon(type: string): string {
   const norm = normalizeSkillType(type).toLowerCase();
-  return `${ASSET_BASE}/assets/003-01/${norm}.webp`;
+  return `/assets/003-01/${norm}.webp`;
 }
 
 const SKILL_ICON_STYLE: React.CSSProperties = { height: '1em', width: 'auto', verticalAlign: 'middle', imageRendering: 'pixelated', display: 'inline-block' };
@@ -436,7 +435,7 @@ export default function CardListPage() {
       {/* 상단 타이틀 */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
         <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+          src={`/assets/008/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
           framePadding={14}
           borderScale={0.4}
@@ -480,7 +479,7 @@ export default function CardListPage() {
           </div>
 
           {/* 카드 리스트 박스 */}
-          <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
+          <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
             <div
               className="cardlist-grid-wrapper"
               ref={wrapperRef}
@@ -590,7 +589,7 @@ export default function CardListPage() {
 
         {/* ──── 우측: 상세 정보 패널 ──── */}
         <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questInf_000.webp`}
+          src={`/assets/008/questInf_000.webp`}
           slice={[121, 248, 85, 248]}
           framePadding={20}
           borderScale={0.5}
@@ -646,7 +645,7 @@ export default function CardListPage() {
               {/* 우측 정보 */}
               <div className="cardlist-info-col">
                 {/* 이름 + 등급 + 강화 */}
-                <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-header-box">
+                <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-header-box">
                   <div className="cardlist-info-header-text">
                     {selectedListCard.name}({selectedListCard.grade}등급)
                   </div>
@@ -659,13 +658,13 @@ export default function CardListPage() {
                 {selectedListCard.specialAbility ? (
                   <>
                     {/* S등급: 능력치 + 특수능력 박스 나란히 */}
-                    <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-stats-box">
+                    <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-stats-box">
                       <div className="cardlist-info-title">능력치</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill1.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill1.skillType)} +{selectedListCard.skill1.value}</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill2.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill2.skillType)} +{selectedListCard.skill2.value}</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill3.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill3.skillType)} +{selectedListCard.skill3.value}</div>
                     </NineSliceBox>
-                    <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={18} borderScale={0.35} className="cardlist-info-panel cardlist-s-grade-desc" style={{ paddingTop: '6px', paddingBottom: '6px' }}>
+                    <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={18} borderScale={0.35} className="cardlist-info-panel cardlist-s-grade-desc" style={{ paddingTop: '6px', paddingBottom: '6px' }}>
                       <div className="cardlist-info-text">
                         능력 : {selectedListCard.specialAbility.name}
                       </div>
@@ -677,7 +676,7 @@ export default function CardListPage() {
                 ) : (
                   /* 비-S등급: 능력치 박스를 남은 공간 중앙에 배치 */
                   <div className="cardlist-stats-center-wrapper">
-                    <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-stats-box">
+                    <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-stats-box">
                       <div className="cardlist-info-title">능력치</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill1.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill1.skillType)} +{selectedListCard.skill1.value}</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill2.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill2.skillType)} +{selectedListCard.skill2.value}</div>

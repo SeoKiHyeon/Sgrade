@@ -10,7 +10,6 @@ import "./gacha.css";
 import api from "@/lib/axios";
 import { generateTutorialCard } from "@/lib/tutorialData";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // --- Types ---
 type TabType = 'flyer' | 'fair' | 'public';
@@ -318,7 +317,7 @@ export default function GachaPage() {
       <div style={{ position: 'relative' }}>
         {isTutorialStep1 && !gachaArrowDismissed && (
           <img
-            src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+            src={`/assets/tutorial/arrow.webp`}
             alt=""
             className="tutorial-arrow-y"
             style={{
@@ -331,7 +330,7 @@ export default function GachaPage() {
         )}
       <div
         className={`gacha-action-btn${!canPull1 || isPulling ? ' btn-disabled' : ''}`}
-        style={{ backgroundImage: `url('${ASSET_BASE}/assets/006/gachaButton_000.webp')` }}
+        style={{ backgroundImage: `url('/assets/006/gachaButton_000.webp')` }}
         onClick={canPull1 && !isPulling ? () => { setGachaArrowDismissed(true); handlePull(1); } : undefined}
       >
         <span>1회 뽑기</span>
@@ -344,7 +343,7 @@ export default function GachaPage() {
       {!isTutorialStep1 && (
         <div
           className={`gacha-action-btn btn-10pull${!canPull10 || isPulling ? ' btn-disabled' : ''}`}
-          style={{ backgroundImage: `url('${ASSET_BASE}/assets/006/gachaButton_000.webp')` }}
+          style={{ backgroundImage: `url('/assets/006/gachaButton_000.webp')` }}
           onClick={canPull10 && !isPulling ? () => handlePull(10) : undefined}
         >
           <span>10회 뽑기</span>
@@ -380,7 +379,7 @@ export default function GachaPage() {
         <div className="gacha-gold-hud">
           <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
             <img
-              src={`${ASSET_BASE}/assets/002/coin_002.webp`}
+              src={`/assets/002/coin_002.webp`}
               alt="gold"
               style={{
                 width: '5cqw',
@@ -394,7 +393,7 @@ export default function GachaPage() {
                 height: '4cqw',
                 paddingRight: '1.9cqw',
                 fontSize: '1.7cqw',
-                backgroundImage: `url('${ASSET_BASE}/assets/002/upperBlank_002.webp')`,
+                backgroundImage: `url('/assets/002/upperBlank_002.webp')`,
                 backgroundSize: '100% 100%',
                 display: 'flex',
                 alignItems: 'center',
