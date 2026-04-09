@@ -16,6 +16,7 @@ const MainHUD = dynamic(() => import("@/components/MainHUD"), { ssr: false });
 
 const KAKAO_REST_API_KEY = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY!;
 const KAKAO_REDIRECT_URI = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI!;
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function Home() {
   const { isAuthenticated, isNewUser, nickname } = useUserStore();
@@ -28,6 +29,50 @@ export default function Home() {
     url.searchParams.set('redirect_uri', redirectUri);
     url.searchParams.set('response_type', 'code');
     window.location.href = url.toString();
+  };
+
+  const guestLogin = async () => {
+    try {
+      const { getDeviceId } = await import('@/lib/deviceId');
+      const deviceId = await getDeviceId();
+
+      const res = await fetch(`${API_URL}/api/v1/auth/guest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        const { accessToken, refreshToken, isNewUser } = data.data;
+        useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: true });
+        if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
+
+        if (isNewUser) {
+          sessionStorage.setItem('tutorialPending', '1');
+          window.location.href = '/onboarding';
+          return;
+        }
+
+        // 기존 게스트: 프로필 로드
+        const { default: client } = await import('@/lib/axios');
+        try {
+          const profileRes = await client.get('/api/v1/users/me', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (profileRes.data.success) {
+            useUserStore.getState().setProfile(profileRes.data.data);
+            const { gold, coin, nickname: nick } = profileRes.data.data;
+            useGameStore.getState().setResources(gold, coin);
+            if (nick) useGameStore.getState().setNickname(nick);
+          }
+        } catch {}
+      } else {
+        console.error('[GuestLogin] failed:', data);
+      }
+    } catch (err) {
+      console.error('[GuestLogin] error:', err);
+    }
   };
 
   useEffect(() => {
@@ -64,7 +109,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* 카카오 로그인 버튼 */}
+      {/* 로그인 버튼 */}
       {!isAuthenticated && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 translate-y-[105px]">
           <button
@@ -73,6 +118,12 @@ export default function Home() {
           >
             <img src="/assets/kakao_logo.svg" alt="Kakao" className="w-5 h-5" />
             <span>카카오로 계속하기</span>
+          </button>
+          <button
+            onClick={guestLogin}
+            className="flex items-center gap-3 bg-white text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-gray-100 active:bg-gray-200"
+          >
+            게스트로 시작하기
           </button>
         </div>
       )}

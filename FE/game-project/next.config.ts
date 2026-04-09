@@ -14,6 +14,17 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // dev 환경에서만 동작 (output: 'export'는 next build에 적용, next dev는 일반 서버로 실행됨)
+  // NEXT_PUBLIC_API_URL을 Next.js dev 서버 주소로 설정하면 여기서 BE로 프록시됨 → CORS 없음
+  async rewrites() {
+    const beUrl = process.env.BACKEND_URL || 'http://localhost:8080';
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${beUrl}/api/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {
