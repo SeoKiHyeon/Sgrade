@@ -2,16 +2,19 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 interface UserState {
-  accessToken: string | null;   // Privy access token
+  accessToken: string | null;
+  refreshToken: string | null;
   isNewUser: boolean | null;
   isAuthenticated: boolean;
+  isGuest: boolean;
   nickname: string | null;
   level: number;
   gold: number;
   coin: number;
 
   // Actions
-  setAuth: (accessToken: string, data: { isNewUser: boolean; nickname?: string; [key: string]: any }) => void;
+  setAuth: (accessToken: string, data: { isNewUser: boolean; nickname?: string; isGuest?: boolean; [key: string]: any }) => void;
+  updateRefreshToken: (token: string) => void;
   setProfile: (data: { nickname: string; level: number; gold: number; coin: number }) => void;
   setNickname: (nickname: string) => void;
   finalizeOnboarding: () => void;
@@ -23,20 +26,23 @@ export const useUserStore = create<UserState>()(
   persist(
     (set) => ({
       accessToken: null,
+      refreshToken: null,
       isNewUser: null,
       isAuthenticated: false,
+      isGuest: false,
       nickname: null,
       level: 1,
       gold: 0,
       coin: 0,
 
-      // Problem 4: accessToken을 올바른 필드에 저장
-      // BE 응답에 accessToken 없으므로 Privy access token을 그대로 사용
+      updateRefreshToken: (token) => set({ refreshToken: token }),
+
       setAuth: (accessToken, data) => set({
-        accessToken: accessToken,
+        accessToken,
         isNewUser: data.isNewUser ?? null,
         nickname: data.nickname || null,
         isAuthenticated: true,
+        isGuest: data.isGuest ?? false,
       }),
 
       setProfile: (data) => set({
@@ -54,8 +60,10 @@ export const useUserStore = create<UserState>()(
 
       clearUser: () => set({
         accessToken: null,
+        refreshToken: null,
         isNewUser: null,
         isAuthenticated: false,
+        isGuest: false,
         nickname: null,
         level: 1,
         gold: 0,
@@ -64,9 +72,13 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'user-storage',
-      // Problem 5: isAuthenticated / accessToken은 저장하지 않음
-      // 페이지 새로고침 시 Privy 세션을 기준으로 매번 재판단
+      // accessToken, isAuthenticated, isNewUser 도 유지 (카카오 SDK 방식은 세션 별도 없음)
       partialize: (state) => ({
+        accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
+        isAuthenticated: state.isAuthenticated,
+        isNewUser: state.isNewUser,
+        isGuest: state.isGuest,
         nickname: state.nickname,
         level: state.level,
         gold: state.gold,

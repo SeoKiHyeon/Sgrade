@@ -8,6 +8,9 @@ build/
  *.env
  !.env.example
 
+### Firebase ###
+**/firebase-service-account.json
+
 ### Test ###
 **/src/test/**
 

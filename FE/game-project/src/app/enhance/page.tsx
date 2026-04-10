@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 import { EnhanceResult, getEnhanceData } from "@/lib/enhanceLogic";
@@ -9,7 +8,6 @@ import { EnhanceAnimationOverlay } from "./EnhanceAnimationOverlay";
 import { sendGAEvent } from "@/lib/gtag";
 import "./enhance.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // --- 공용 JS 9-slice 컴포넌트 ---
 interface NineSliceBoxProps {
@@ -72,7 +70,7 @@ function normalizeSkillType(type: string): string {
 }
 
 function getSkillIcon(type: string): string {
-  return `${ASSET_BASE}/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
+  return `/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
 }
 
 const SKILL_ICON_STYLE: React.CSSProperties = { height: '1em', width: 'auto', verticalAlign: 'middle', imageRendering: 'pixelated', display: 'inline-block' };
@@ -152,7 +150,6 @@ interface LocalEnhanceState {
 }
 
 export default function EnhancePage() {
-  const { getAccessToken } = usePrivy();
   const { accessToken, gold, increaseGold, tutorialQuestStep, tutorialEnhanceCount, listedCardIds, setListedCardIds } = useGameStore();
   const [enhanceArrowDismissed, setEnhanceArrowDismissed] = useState(false);
   useEffect(() => { setEnhanceArrowDismissed(false); }, [tutorialQuestStep]);
@@ -193,9 +190,7 @@ export default function EnhancePage() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
   // --- 인증 토큰 ---
-  const getAuthToken = useCallback(async () => {
-    return accessToken || await getAccessToken();
-  }, [accessToken, getAccessToken]);
+  const getAuthToken = useCallback(async () => accessToken, [accessToken]);
 
   // --- 퀘스트 사용 중인 카드 조회 ---
   useEffect(() => {
@@ -568,7 +563,7 @@ export default function EnhancePage() {
       {/* 상단 타이틀 */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
         <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questCard_000.webp`}
+          src={`/assets/008/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
           framePadding={14}
           borderScale={0.4}
@@ -614,7 +609,7 @@ export default function EnhancePage() {
           {/* 카드 리스트 박스 */}
           {tutorialQuestStep === 31 && !selectedCardId && (
             <img
-              src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+              src={`/assets/tutorial/arrow.webp`}
               alt=""
               className="tutorial-arrow-y"
               style={{
@@ -624,7 +619,7 @@ export default function EnhancePage() {
               }}
             />
           )}
-          <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
+          <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="cardlist-left-box">
             {usedWarning && (
               <div className="synthesis-toast">현재 퀘스트를 진행 중입니다</div>
             )}
@@ -695,7 +690,7 @@ export default function EnhancePage() {
                       >
                         {tutorialQuestStep === 31 && tutorialEnhanceCount > 0 && tutorialEnhanceCount < 3 && (
                           <img
-                            src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+                            src={`/assets/tutorial/arrow.webp`}
                             alt=""
                             className="tutorial-arrow-y"
                             style={{
@@ -749,7 +744,7 @@ export default function EnhancePage() {
 
         {/* ──── 우측: 상세 정보 패널 ──── */}
         <NineSliceBox
-          src={`${ASSET_BASE}/assets/008/questInf_000.webp`}
+          src={`/assets/008/questInf_000.webp`}
           slice={[121, 248, 85, 248]}
           framePadding={20}
           borderScale={0.5}
@@ -762,7 +757,7 @@ export default function EnhancePage() {
                 <span className="tabular-nums">{gold.toLocaleString()}</span>
                 <span className="currency-unit">G</span>
               </div>
-              <img src={`${ASSET_BASE}/assets/002/coin_002.webp`} alt="gold" className="currency-icon" />
+              <img src={`/assets/002/coin_002.webp`} alt="gold" className="currency-icon" />
             </div>
           </div>
 
@@ -783,7 +778,7 @@ export default function EnhancePage() {
                 {!enhanceResult ? (
                   <>
                     {/* 1. 이름 + 등급 + 강화 레벨 */}
-                    <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-header-box">
+                    <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-header-box">
                       <div className="cardlist-info-header-text">
                         {selectedListCard.name}({selectedListCard.grade}등급)
                         {displayEnhanceLevel ? ` +${displayEnhanceLevel}` : ''}
@@ -791,7 +786,7 @@ export default function EnhancePage() {
                     </NineSliceBox>
 
                     {/* 2. 능력치 및 남은 강화 횟수 */}
-                    <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-stats-box">
+                    <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel cardlist-info-stats-box">
                       <div className="cardlist-info-title" style={{ marginBottom: '8px' }}>능력치</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill1.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill1.skillType)} +{displaySkill1}</div>
                       <div className="cardlist-info-text"><img src={getSkillIcon(selectedListCard.skill2.skillType)} alt="" style={SKILL_ICON_DETAIL_STYLE} /> {displaySkillType(selectedListCard.skill2.skillType)} +{displaySkill2}</div>
@@ -802,7 +797,7 @@ export default function EnhancePage() {
                     </NineSliceBox>
 
                     {/* 3. 강화 상수 정보 */}
-                    <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel enhance-info-box">
+                    <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="cardlist-info-panel enhance-info-box">
                       <div className="cardlist-info-text">
                         {(() => {
                           const baseProb = getEnhanceData(selectedListCard.grade).prob;
@@ -830,7 +825,7 @@ export default function EnhancePage() {
                     <div style={{ position: 'relative' }}>
                       {tutorialQuestStep === 31 && !enhanceArrowDismissed && (
                         <img
-                          src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+                          src={`/assets/tutorial/arrow.webp`}
                           alt=""
                           className="tutorial-arrow-y"
                           style={{
@@ -862,7 +857,7 @@ export default function EnhancePage() {
                   </>
                 ) : (
                   <NineSliceBox 
-                    src={`${ASSET_BASE}/assets/008/questInf_001.webp`} 
+                    src={`/assets/008/questInf_001.webp`} 
                     slice={[108, 260, 129, 340]} 
                     framePadding={20} 
                     borderScale={0.35} 
@@ -903,7 +898,7 @@ export default function EnhancePage() {
                       <div style={{ position: 'relative' }}>
                         {tutorialQuestStep === 31 && tutorialEnhanceCount > 0 && tutorialEnhanceCount < 3 && (
                           <img
-                            src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+                            src={`/assets/tutorial/arrow.webp`}
                             alt=""
                             className="tutorial-arrow-y"
                             style={{

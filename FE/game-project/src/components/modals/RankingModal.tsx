@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { usePrivy } from "@privy-io/react-auth";
+import { useUserStore } from "@/store/useUserStore";
 import client from "@/lib/axios";
 
 interface RankingModalProps {
@@ -16,14 +16,14 @@ export default function RankingModal({ onClose }: RankingModalProps) {
   const [myRanking, setMyRanking] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { getAccessToken } = usePrivy();
+  const { accessToken } = useUserStore();
 
   useEffect(() => {
     const fetchRankings = async () => {
       setLoading(true);
       setError(null);
       try {
-        const token = await getAccessToken();
+        const token = accessToken;
 
         let endpoint = "";
         if (activeTab === "GOLD") endpoint = "/api/v1/rankings/gold";

@@ -13,7 +13,6 @@ import MailModal from "./modals/MailModal";
 import { toggleBgm, isBgmMuted, playQuestTutorialBgm } from "./BgmPlayer";
 import TutorialStory from "./TutorialStory";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // cqw 기준: game-wrapper 너비의 1% (1280px 기준 → 12.8px = 1cqw)
 
@@ -51,7 +50,6 @@ export default function MainHUD() {
     tutorialQuestStep, setTutorialQuestStep,
     setTutorialGachaCount, setTutorialScriptId,
     quests,
-    setDailyMissionModalOpen,
     claimableAchievementCount,
   } = useGameStore();
   const { accessToken, level: userLevel } = useUserStore();
@@ -175,7 +173,7 @@ export default function MainHUD() {
                   paddingRight: "0.8cqw",
                   paddingLeft: "0.4cqw",
                   fontSize: "1.2cqw",
-                  backgroundImage: `url('${ASSET_BASE}/assets/002/upperBlank_002.webp')`,
+                  backgroundImage: `url('/assets/002/upperBlank_002.webp')`,
                   backgroundSize: "100% 100%",
                 }}
               >
@@ -183,7 +181,7 @@ export default function MainHUD() {
                 <span style={{ marginLeft: "0.32cqw", fontSize: "1.12cqw" }}>G</span>
               </div>
               <img
-                src={`${ASSET_BASE}/assets/002/coin_002.webp`} alt="gold"
+                src={`/assets/002/coin_002.webp`} alt="gold"
                 className="absolute z-10"
                 style={{ left: "-0.96cqw", top: "0.6cqw", width: "2.56cqw", height: "2.56cqw", imageRendering: "pixelated" }}
               />
@@ -199,7 +197,7 @@ export default function MainHUD() {
                   paddingRight: "0.8cqw",
                   paddingLeft: "0.4cqw",
                   fontSize: "1.2cqw",
-                  backgroundImage: `url('${ASSET_BASE}/assets/002/upperBlank_002.webp')`,
+                  backgroundImage: `url('/assets/002/upperBlank_002.webp')`,
                   backgroundSize: "100% 100%",
                 }}
               >
@@ -207,7 +205,7 @@ export default function MainHUD() {
                 <span style={{ marginLeft: "0.32cqw", fontSize: "1.12cqw" }}>커피</span>
               </div>
               <img
-                src={`${ASSET_BASE}/assets/002/coffee_002.webp`} alt="coffee"
+                src={`/assets/002/coffee_002.webp`} alt="coffee"
                 className="absolute z-10"
                 style={{ left: "-0.96cqw", top: "0.6cqw", width: "2.56cqw", height: "2.56cqw", imageRendering: "pixelated" }}
               />
@@ -217,11 +215,11 @@ export default function MainHUD() {
           {/* 오른쪽: 아이콘 버튼들 */}
           <div className="flex" style={{ gap: "0.5cqw", paddingRight: "1.0cqw" }}>
             {[
-              { id: "mypage",       icon: `${ASSET_BASE}/assets/002/mypage_002.webp`,   label: "마이페이지",  comingSoon: false },
-              { id: "ranking",      icon: `${ASSET_BASE}/assets/002/ranking_002.webp`,  label: "랭킹",       comingSoon: false },
-              { id: "discord",      icon: `${ASSET_BASE}/assets/002/discord_002.webp`,  label: "디스코드",   comingSoon: false },
-              { id: "mail",         icon: `${ASSET_BASE}/assets/002/message_002.webp`,  label: "우편함",     comingSoon: false },
-              { id: "achievement",  icon: `${ASSET_BASE}/assets/002/awards_002.webp`,   label: "업적",       comingSoon: false },
+              { id: "mypage",       icon: `/assets/002/mypage_002.webp`,   label: "마이페이지",  comingSoon: false },
+              { id: "ranking",      icon: `/assets/002/ranking_002.webp`,  label: "랭킹",       comingSoon: false },
+              { id: "discord",      icon: `/assets/002/discord_002.webp`,  label: "디스코드",   comingSoon: false },
+              { id: "mail",         icon: `/assets/002/message_002.webp`,  label: "우편함",     comingSoon: false },
+              { id: "achievement",  icon: `/assets/002/awards_002.webp`,   label: "업적",       comingSoon: false },
             ].map((item) => {
               const isTutorialDisabled = tutorialQuestStep !== null;
               const isDisabled = item.comingSoon || isTutorialDisabled;
@@ -238,7 +236,7 @@ export default function MainHUD() {
                   style={{
                     width: "4cqw",
                     height: "4cqw",
-                    backgroundImage: `url('${ASSET_BASE}/assets/002/upperButton_002.webp')`,
+                    backgroundImage: `url('/assets/002/upperButton_002.webp')`,
                     backgroundSize: "100% 100%",
                     filter: isDisabled ? "brightness(0.5)" : undefined,
                     cursor: isDisabled ? "default" : "pointer",
@@ -271,7 +269,7 @@ export default function MainHUD() {
           style={{
             width: "4cqw",
             height: "4cqw",
-            backgroundImage: `url('${ASSET_BASE}/assets/002/upperButton_002.webp')`,
+            backgroundImage: `url('/assets/002/upperButton_002.webp')`,
             backgroundSize: "100% 100%",
           }}
           title="게임 가이드"
@@ -288,14 +286,14 @@ export default function MainHUD() {
           style={{
             width: "4cqw",
             height: "4cqw",
-            backgroundImage: `url('${ASSET_BASE}/assets/002/upperButton_002.webp')`,
+            backgroundImage: `url('/assets/002/upperButton_002.webp')`,
             backgroundSize: "100% 100%",
             filter: bgmMuted ? "brightness(0.6)" : undefined,
           }}
           title={bgmMuted ? "BGM 켜기" : "BGM 끄기"}
         >
           <img
-            src={`${ASSET_BASE}/assets/002/audio.webp`}
+            src={`/assets/002/audio.webp`}
             alt="BGM"
             style={{ width: "4.43cqw", height: "4.43cqw", imageRendering: "pixelated" }}
           />
@@ -307,7 +305,7 @@ export default function MainHUD() {
           style={{
             width: "4cqw",
             height: "4cqw",
-            backgroundImage: `url('${ASSET_BASE}/assets/002/upperButton_002.webp')`,
+            backgroundImage: `url('/assets/002/upperButton_002.webp')`,
             backgroundSize: "100% 100%",
             filter: (!bugsEnabled || tutorialQuestStep !== null) ? "brightness(0.5)" : undefined,
             cursor: tutorialQuestStep !== null ? "default" : "pointer",
@@ -315,7 +313,7 @@ export default function MainHUD() {
           title={bugsEnabled ? "버그 비활성화" : "버그 활성화"}
         >
           <img
-            src={`${ASSET_BASE}/assets/002/debug.webp`}
+            src={`/assets/002/debug.webp`}
             alt="debug"
             style={{ width: "2.48cqw", height: "2.48cqw", imageRendering: "pixelated" }}
           />
@@ -391,7 +389,7 @@ export default function MainHUD() {
       {/* ── 튜토리얼 result 화살표: 퀘스트 완료 후 책상 결과 아이콘 안내 ── */}
       {tutorialQuestStep !== null && [2, 32, 42].includes(tutorialQuestStep) && quests[0]?.status === 'COMPLETED' && (
         <img
-          src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
+          src={`/assets/tutorial/arrow.webp`}
           alt=""
           className="tutorial-arrow-y"
           style={{
