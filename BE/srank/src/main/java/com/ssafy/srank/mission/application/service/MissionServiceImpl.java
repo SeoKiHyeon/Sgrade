@@ -2,6 +2,9 @@ package com.ssafy.srank.mission.application.service;
 
 import com.ssafy.srank.common.exception.BusinessException;
 import com.ssafy.srank.common.exception.ErrorCode;
+import com.ssafy.srank.mail.application.dto.request.MailRequest;
+import com.ssafy.srank.mail.application.service.MailService;
+import com.ssafy.srank.mail.domain.enums.MailType;
 import com.ssafy.srank.mission.application.dto.response.DailyMissionItemResponse;
 import com.ssafy.srank.mission.application.dto.response.DailyMissionStatusResponse;
 import com.ssafy.srank.mission.application.dto.response.MissionRewardClaimResponse;
@@ -12,6 +15,8 @@ import com.ssafy.srank.mission.domain.enums.MissionCategory;
 import com.ssafy.srank.mission.repository.MissionTemplateRepository;
 import com.ssafy.srank.mission.repository.UserActivityLogRepository;
 import com.ssafy.srank.mission.repository.UserRewardClaimedRepository;
+import com.ssafy.srank.sse.application.event.RewardCompleteResponse;
+import com.ssafy.srank.sse.application.service.SseService;
 import com.ssafy.srank.user.application.service.UserService;
 import com.ssafy.srank.user.domain.entity.User;
 import com.ssafy.srank.user.repository.UserRepository;
@@ -36,6 +41,8 @@ public class MissionServiceImpl implements MissionService {
     private final UserActivityLogRepository userActivityLogRepository;
     private final UserRewardClaimedRepository userRewardClaimedRepository;
     private final UserRepository userRepository;
+    private final MailService mailService;
+    private final SseService sseService;
     private final UserService userService;
 
     @Override
@@ -95,6 +102,22 @@ public class MissionServiceImpl implements MissionService {
 
         try {
             UserRewardClaimed saved = userRewardClaimedRepository.save(rewardClaimed);
+            userService.rewardCoin(userId, (long)missionTemplate.getRewardToken());
+            mailService.postMail(new MailRequest(
+                    userId,
+                    MailType.REWARD,
+                    "업적 보상이 도착했습니다.",
+                    (long)missionTemplate.getRewardToken()
+            ));
+
+            sseService.sendToUser(
+                    userId,
+                    "reward-complete",
+                    new RewardCompleteResponse(
+                            (long)missionTemplate.getRewardToken(),
+                            "업적 보상을 획득했습니다."
+                    )
+            );
 
             return MissionRewardClaimResponse.of(
                     missionTemplate,
