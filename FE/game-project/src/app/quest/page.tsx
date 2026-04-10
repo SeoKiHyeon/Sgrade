@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { usePrivy } from "@privy-io/react-auth";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 import api from "@/lib/axios";
@@ -10,6 +11,7 @@ import { sendGAEvent } from "@/lib/gtag";
 import { TUTORIAL_QUEST_2, TUTORIAL_QUEST_3, TUTORIAL_QUEST_4 } from "@/lib/tutorialData";
 import "./quest.css";
 
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // --- API 응답 인터페이스 ---
 interface MainQuestData {
@@ -142,7 +144,7 @@ function normalizeSkillType(type: string): string {
 
 function getSkillIcon(type: string): string {
   const norm = normalizeSkillType(type).toLowerCase();
-  return `/assets/003-01/${norm}.webp`;
+  return `${ASSET_BASE}/assets/003-01/${norm}.webp`;
 }
 
 const SKILL_ICON_STYLE: React.CSSProperties = { height: '1em', width: 'auto', verticalAlign: 'middle', imageRendering: 'pixelated', display: 'inline-block' };
@@ -238,7 +240,7 @@ function DifficultyStars({ level, maxStars = 6 }: { level: number; maxStars?: nu
       {Array.from({ length: maxStars }, (_, i) => (
         <img
           key={i}
-          src={`/assets/003-01/levelStar_000.webp`}
+          src={`${ASSET_BASE}/assets/003-01/levelStar_000.webp`}
           alt={i < level ? "★" : "☆"}
           className={`quest-star ${i >= level ? "empty" : ""}`}
           draggable={false}
@@ -262,7 +264,7 @@ function QuestCard({
 }) {
   return (
     <NineSliceBox
-      src={`/assets/003-01/questCard_000.webp`}
+      src={`${ASSET_BASE}/assets/003-01/questCard_000.webp`}
       slice={[200, 208, 200, 208]}
       framePadding={10}
       borderScale={0.4}
@@ -298,7 +300,7 @@ function QuestDetail({ quest, isAccepting, isInProgress = false, isAllBusy = fal
 
   return (
     <NineSliceBox
-      src={`/assets/003-01/questInf_000.webp`}
+      src={`${ASSET_BASE}/assets/003-01/questInf_000.webp`}
       slice={[121, 248, 85, 248]}
       framePadding={24}
       borderScale={0.5}
@@ -307,14 +309,14 @@ function QuestDetail({ quest, isAccepting, isInProgress = false, isAllBusy = fal
       <div className="quest-detail-title">{quest.title}</div>
 
       {/* 퀘스트 내용 */}
-      <NineSliceBox src={`/assets/003-01/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={20} borderScale={0.35} className="quest-info-box content-box">
+      <NineSliceBox src={`${ASSET_BASE}/assets/003-01/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={20} borderScale={0.35} className="quest-info-box content-box">
         <div className="quest-info-box-label">퀘스트 내용</div>
         <div className="quest-info-box-text">{quest.description}</div>
       </NineSliceBox>
 
       {/* 수행 조건 + 예상 시간/보상 */}
       <div className="quest-detail-row">
-        <NineSliceBox src={`/assets/003-01/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={20} borderScale={0.35} className="quest-info-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/003-01/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={20} borderScale={0.35} className="quest-info-box">
           <div className="quest-info-box-label">퀘스트 수행 조건</div>
           <div className="quest-info-box-text">
             <div>{quest.requiredSkillType1} / {quest.requiredSkillValue1}</div>
@@ -323,7 +325,7 @@ function QuestDetail({ quest, isAccepting, isInProgress = false, isAllBusy = fal
           </div>
         </NineSliceBox>
 
-        <NineSliceBox src={`/assets/003-01/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={20} borderScale={0.35} className="quest-info-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/003-01/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={20} borderScale={0.35} className="quest-info-box">
           <div className="quest-info-box-label">예상 시간 / 보상</div>
           <div className="quest-info-box-text">
             <div>예상 시간 : {formatDuration(quest.durationMinutes)}</div>
@@ -336,7 +338,7 @@ function QuestDetail({ quest, isAccepting, isInProgress = false, isAllBusy = fal
       <div style={{ position: 'relative' }}>
         {showTutorialArrow && (
           <img
-            src={`/assets/tutorial/arrow.webp`}
+            src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
             alt=""
             className="tutorial-arrow-y"
             style={{
@@ -348,7 +350,7 @@ function QuestDetail({ quest, isAccepting, isInProgress = false, isAllBusy = fal
           />
         )}
         <NineSliceBox
-          src={`/assets/003-01/questCard_000.webp`}
+          src={`${ASSET_BASE}/assets/003-01/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
           framePadding={10}
           borderScale={0.35}
@@ -370,6 +372,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   const router = useRouter();
   const { selectingDeskId, startQuest, quests: storeQuests, tutorialQuestStep: tStep, tutorialEnhanceCount, tutorialAccessPage: tAccessPage, listedCardIds, setListedCardIds, setUsedCardIds, usedCardIds } = useGameStore();
   const isTutorialPhase2 = tStep !== null && [2, 32, 42].includes(tStep);
+  const { getAccessToken } = usePrivy();
   const [selectedCards, setSelectedCards] = useState<number[]>([]);
   const [usedCardWarning, setUsedCardWarning] = useState(false);
   const [showNoCardModal, setShowNoCardModal] = useState(false);
@@ -392,7 +395,10 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
   // --- BE 책상 템플릿 ID 매핑 ---
   const [beDeskTemplateId, setBeDeskTemplateId] = useState<number | null>(null);
 
-  const getAuthToken = useCallback(async () => useUserStore.getState().accessToken, []);
+  const getAuthToken = useCallback(async () => {
+    // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰 (gameStore.accessToken은 항상 null)
+    return useUserStore.getState().accessToken || await getAccessToken();
+  }, [getAccessToken]);
 
   // selectingDeskId (0-based FE index) → BE deskTemplateId 변환
   useEffect(() => {
@@ -1016,7 +1022,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
         {tStep !== null && selectedCards.length < (tStep === 42 ? 1 : Math.min(3, quest?.cardSlotCount ?? 3)) && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '0.5cqw' }}>
             <img
-              src={`/assets/tutorial/arrow.webp`}
+              src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
               alt=""
               className="tutorial-arrow-y"
               style={{ display: 'block', height: '4.7cqw', width: 'auto', imageRendering: 'pixelated', pointerEvents: 'none' }}
@@ -1026,7 +1032,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
             </span>
           </div>
         )}
-        <NineSliceBox src={`/assets/003-02/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="phase2-left-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/003-02/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={24} borderScale={0.5} className="phase2-left-box">
           <div
             className="phase2-card-grid-wrapper"
             ref={p2WrapperRef}
@@ -1138,9 +1144,9 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
       </div>
 
       {/* ──── 우측: 퀘스트 프레임 ──── */}
-      <NineSliceBox src={`/assets/003-02/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={20} borderScale={0.5} className="phase2-right-box">
+      <NineSliceBox src={`${ASSET_BASE}/assets/003-02/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={20} borderScale={0.5} className="phase2-right-box">
         {/* 퀘스트 제목 + 카드 배치 현황판 (합쳐진 박스) */}
-        <NineSliceBox src={`/assets/003-02/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="phase2-right-drop-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/003-02/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="phase2-right-drop-box">
           <div className="phase2-info-title">{quest.title}</div>
           <div className="phase2-info-subtitle">카드 배치 : {selectedCards.length} / {quest.cardSlotCount}장</div>
           <div className="phase2-drop-cards">
@@ -1191,7 +1197,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
 
         {/* Bottom: 수행 조건 + 예상 시간/보상 */}
         <div className="phase2-right-bottom-row">
-          <NineSliceBox src={`/assets/003-02/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="phase2-info-box">
+          <NineSliceBox src={`${ASSET_BASE}/assets/003-02/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="phase2-info-box">
             <div className="quest-info-box-label">퀘스트 수행 조건</div>
             <div className="quest-info-box-text">
               {requirements.map((req) => {
@@ -1205,7 +1211,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
               })}
             </div>
           </NineSliceBox>
-          <NineSliceBox src={`/assets/003-02/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="phase2-info-box">
+          <NineSliceBox src={`${ASSET_BASE}/assets/003-02/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={14} borderScale={0.35} className="phase2-info-box">
             <div className="quest-info-box-label">예상 시간 / 보상</div>
             <div className="quest-info-box-text">
               <div>예상 시간 : {formatDuration(estimatedTime ?? quest.durationMinutes)}</div>
@@ -1217,7 +1223,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
         {/* 취소하기 / 자동 선택 / 수락하기 버튼 */}
         <div className="phase2-action-buttons">
           <NineSliceBox
-            src={`/assets/003-01/questCard_000.webp`}
+            src={`${ASSET_BASE}/assets/003-01/questCard_000.webp`}
             slice={[200, 208, 200, 208]}
             framePadding={14}
             borderScale={0.4}
@@ -1229,7 +1235,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
 
           {!isTutorialPhase2 && (
             <NineSliceBox
-              src={`/assets/003-01/questCard_000.webp`}
+              src={`${ASSET_BASE}/assets/003-01/questCard_000.webp`}
               slice={[200, 208, 200, 208]}
               framePadding={14}
               borderScale={0.4}
@@ -1251,7 +1257,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
               );
               return showArrow ? (
                 <img
-                  src={`/assets/tutorial/arrow.webp`}
+                  src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
                   alt=""
                   className="tutorial-arrow-y"
                   style={{
@@ -1269,7 +1275,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
               const isCardInsufficient = selectedCards.length < minCards;
               return (
             <NineSliceBox
-              src={`/assets/003-01/questCard_000.webp`}
+              src={`${ASSET_BASE}/assets/003-01/questCard_000.webp`}
               slice={[200, 208, 200, 208]}
               framePadding={14}
               borderScale={0.4}
@@ -1294,6 +1300,7 @@ function Phase2Content({ quest, onCancel }: { quest: Quest | null, onCancel: () 
    메인 페이지 컴포넌트
    ============================================================ */
 export default function QuestPage() {
+  const { getAccessToken } = usePrivy();
   const { quests: storeQuests, tutorialQuestStep, tutorialAccessPage, setTutorialScriptId } = useGameStore();
   const isTutorialMode = tutorialQuestStep !== null && [2, 3, 32, 4, 42].includes(tutorialQuestStep);
 
@@ -1331,7 +1338,10 @@ export default function QuestPage() {
   const [showAllBusyModal, setShowAllBusyModal] = useState(false);
 
   // --- 인증 토큰 가져오기 ---
-  const getAuthToken = useCallback(async () => useUserStore.getState().accessToken, []);
+  const getAuthToken = useCallback(async () => {
+    // useUserStore.accessToken이 로그인 시 설정되는 실제 토큰 (gameStore.accessToken은 항상 null)
+    return useUserStore.getState().accessToken || await getAccessToken();
+  }, [getAccessToken]);
 
   // --- 메인 퀘스트 조회 ---
   // chapterNumber 파라미터 제거: BE는 user.level로 챕터를 결정하므로 FE에서 전송 불필요
@@ -1585,7 +1595,7 @@ export default function QuestPage() {
       {/* 상단 타이틀 */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
         <NineSliceBox
-          src={`/assets/003-01/questCard_000.webp`}
+          src={`${ASSET_BASE}/assets/003-01/questCard_000.webp`}
           slice={[200, 208, 200, 208]}
           framePadding={14}
           borderScale={0.4}
@@ -1716,7 +1726,7 @@ export default function QuestPage() {
                 src={
                   isRefreshing
                     ? "/assets/003-01/refreshButton_001.webp"
-                    : `/assets/003-01/refreshButton_000.webp`
+                    : `${ASSET_BASE}/assets/003-01/refreshButton_000.webp`
                 }
                 alt="새로고침"
                 draggable={false}

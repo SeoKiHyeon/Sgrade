@@ -12,28 +12,7 @@
       "Bash(find \"d:/SSAFY_PJT\\(공통, 특화, 자율\\)/특화\\(enhance, synthesis\\)/S14P21E204/FE/game-project/src/app/quest/\" -type f)",
       "Bash(ls -la \"PJT/특화\\(enhance, synthesis\\)/S14P21E204/BE/srank/src/main/java/com/ssafy/srank/\")",
       "Bash(find \"PJT/특화\\(enhance, synthesis\\)/S14P21E204/BE/srank/src/main/java/com/ssafy/srank\" -maxdepth 1 -type d)",
-      "Bash(xargs grep -l \"synthesis\" -i)",
-      "Bash(npx cap:*)",
-      "Bash(docker info:*)",
-      "Bash(docker compose:*)",
-      "Bash(docker context:*)",
-      "Bash(xargs cat:*)",
-      "Bash(rm -f BE/srank/src/main/java/com/ssafy/srank/security/PrivyAuthenticationFilter.java)",
-      "Bash(rm -f BE/srank/src/main/java/com/ssafy/srank/auth/application/service/PrivyTokenService.java)",
-      "Bash(rm -f BE/srank/src/main/java/com/ssafy/srank/auth/application/service/PrivyTokenServiceImpl.java)",
-      "Bash(rm -f BE/srank/src/main/java/com/ssafy/srank/auth/application/service/PrivyIdentity.java)",
-      "Bash(rm -f BE/srank/src/main/java/com/ssafy/srank/common/config/PrivyProperties.java)",
-      "Bash(npm run:*)",
-      "Bash(xargs grep:*)",
-      "Bash(where java:*)",
-      "Bash(java -version)",
-      "Read(//c/Program Files/**)",
-      "Read(//c/Users/SSAFY/**)",
-      "Read(//c//**)",
-      "Bash(winget install:*)"
-    ],
-    "additionalDirectories": [
-      "c:\\Users\\SSAFY\\Desktop\\PJT\\특화(ppp)\\S14P21E204\\BE\\srank"
+      "Bash(xargs grep -l \"synthesis\" -i)"
     ]
   }
 }

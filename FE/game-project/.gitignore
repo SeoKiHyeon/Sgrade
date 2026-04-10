@@ -41,7 +41,3 @@ yarn-error.log*
 
 .idea
 .claude
-
-# Capacitor
-/android
-/ios

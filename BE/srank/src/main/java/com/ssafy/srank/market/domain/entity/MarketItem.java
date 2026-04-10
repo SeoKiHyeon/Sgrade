@@ -54,9 +54,14 @@ public class MarketItem extends BaseEntity {
         this.status = MarketItemStatus.ON_SALE;
     }
 
-    /** 구매 완료 시 SOLD로 전환 */
-    public void markSold(Long buyerUserId) {
+    /** 구매 요청 접수 시 BUY_PENDING으로 전환 */
+    public void markBuyPending(Long buyerUserId) {
         this.buyerUserId = buyerUserId;
+        this.status = MarketItemStatus.BUY_PENDING;
+    }
+
+    /** 구매 완료 시 SOLD로 전환 */
+    public void markSold() {
         this.status = MarketItemStatus.SOLD;
         this.soldAt = LocalDateTime.now();
     }

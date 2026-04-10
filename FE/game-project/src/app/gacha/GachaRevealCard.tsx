@@ -25,6 +25,7 @@ interface GachaRevealCardProps {
   instantReveal?: boolean;
 }
 
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // --- Helpers ---
 function displaySkillType(type: string): string {
@@ -37,7 +38,7 @@ function normalizeSkillType(type: string): string {
 }
 
 function getSkillIcon(type: string): string {
-  return `/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
+  return `${ASSET_BASE}/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
 }
 
 const SKILL_ICON_STYLE = { height: '1em', width: 'auto', verticalAlign: 'middle' as const, imageRendering: 'pixelated' as const, display: 'inline-block' };

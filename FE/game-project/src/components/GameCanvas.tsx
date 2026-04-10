@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 
 
@@ -46,7 +46,7 @@ export default function GameCanvas() {
         scene: {
           preload: function (this: Phaser.Scene) {
             // ── Stage 1: 로그인 화면에 필요한 에셋만 먼저 로드 ──
-            this.load.image("city_bg", `/assets/001/city_bg.webp`);
+            this.load.image("city_bg", `${ASSET_BASE}/assets/001/city_bg.webp`);
           },
           create: function (this: Phaser.Scene) {
             const scene = this;
@@ -93,24 +93,24 @@ export default function GameCanvas() {
                 else if ((hour >= 6 && hour < 8) || (hour >= 17 && hour < 19)) { bgKey = "bg_002"; ofcKey = "ofc_002"; }
                 else { bgKey = "bg_003"; ofcKey = "ofc_003"; }
 
-                this.load.image("bg_001", `/assets/002/background_001.webp`);
-                this.load.image("bg_002", `/assets/002/background_002.webp`);
-                this.load.image("bg_003", `/assets/002/background_003.webp`);
-                this.load.image("ofc_001", `/assets/002/office_001.webp`);
-                this.load.image("ofc_002", `/assets/002/office_002.webp`);
-                this.load.image("ofc_003", `/assets/002/office_003.webp`);
-                this.load.image("desks", `/assets/002/desks_001.webp`);
-                this.load.image("new_001", `/assets/002/new_001.webp`);
-                this.load.image("result_001", `/assets/002/result_001.webp`);
-                this.load.image("lock_001", `/assets/002/lock_001.webp`);
+                this.load.image("bg_001", `${ASSET_BASE}/assets/002/background_001.webp`);
+                this.load.image("bg_002", `${ASSET_BASE}/assets/002/background_002.webp`);
+                this.load.image("bg_003", `${ASSET_BASE}/assets/002/background_003.webp`);
+                this.load.image("ofc_001", `${ASSET_BASE}/assets/002/office_001.webp`);
+                this.load.image("ofc_002", `${ASSET_BASE}/assets/002/office_002.webp`);
+                this.load.image("ofc_003", `${ASSET_BASE}/assets/002/office_003.webp`);
+                this.load.image("desks", `${ASSET_BASE}/assets/002/desks_001.webp`);
+                this.load.image("new_001", `${ASSET_BASE}/assets/002/new_001.webp`);
+                this.load.image("result_001", `${ASSET_BASE}/assets/002/result_001.webp`);
+                this.load.image("lock_001", `${ASSET_BASE}/assets/002/lock_001.webp`);
                 for (let i = 1; i <= 5; i++) {
-                  this.load.image(`people${i}_001`, `/assets/002/people${i}_001.webp`);
-                  this.load.image(`people${i}_002`, `/assets/002/people${i}_002.webp`);
+                  this.load.image(`people${i}_001`, `${ASSET_BASE}/assets/002/people${i}_001.webp`);
+                  this.load.image(`people${i}_002`, `${ASSET_BASE}/assets/002/people${i}_002.webp`);
                 }
-                this.load.image("bug_001", `/assets/002/bug_001.webp`);
-                this.load.image("bug_002", `/assets/002/bug_002.webp`);
-                this.load.image("goldBug", `/assets/002/goldBug.webp`);
-                this.load.image("hammer", `/assets/002/hammer.png`);
+                this.load.image("bug_001", `${ASSET_BASE}/assets/002/bug_001.webp`);
+                this.load.image("bug_002", `${ASSET_BASE}/assets/002/bug_002.webp`);
+                this.load.image("goldBug", `${ASSET_BASE}/assets/002/goldBug.webp`);
+                this.load.image("hammer", `${ASSET_BASE}/assets/002/hammer.png`);
 
                 const sceneRef = this;
                 this.load.once('complete', () => {
@@ -178,7 +178,7 @@ export default function GameCanvas() {
                   sceneRef.registry.set('bugLayer', bugLayer);
 
                   // 버그 효과음 사전 로드
-                  const bugSfx = new Audio(`/assets/bug.mp3`);
+                  const bugSfx = new Audio(`${ASSET_BASE}/assets/bug.mp3`);
                   bugSfx.preload = 'auto';
                   bugSfx.load();
                   const playBugSfx = () => { bugSfx.currentTime = 0; bugSfx.play().catch(() => {}); };
@@ -255,7 +255,7 @@ export default function GameCanvas() {
                       // API 호출 (NORMAL 버그 = +50)
                       try {
                         const token = useUserStore.getState().accessToken;
-                        const res = await fetch(`${API_BASE}/api/v1/users/goldbug`, {
+                        const res = await fetch(`${ASSET_BASE}/api/v1/users/goldbug`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                           body: JSON.stringify({ type: 'NORMAL' }),
@@ -363,7 +363,7 @@ export default function GameCanvas() {
                       // API 호출 (GOLDEN 버그 = +100)
                       try {
                         const token = useUserStore.getState().accessToken;
-                        const res = await fetch(`${API_BASE}/api/v1/users/goldbug`, {
+                        const res = await fetch(`${ASSET_BASE}/api/v1/users/goldbug`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                           body: JSON.stringify({ type: 'GOLDEN' }),
@@ -593,7 +593,7 @@ export default function GameCanvas() {
                         if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
                           new Notification(notifTitle, {
                             body: notifBody,
-                            icon: `/assets/icons/icon-192.webp`,
+                            icon: `${ASSET_BASE}/assets/icons/icon-192.webp`,
                           });
                         } else {
                           store.pushNotification(notifTitle, notifBody);
