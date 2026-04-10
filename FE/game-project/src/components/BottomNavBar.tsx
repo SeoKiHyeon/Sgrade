@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
 import { sendGAEvent } from "@/lib/gtag";
 
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // 하단 네비게이션이 항상 표시될 서브 페이지 목록
 const SUB_PAGES = ["/quest", "/gacha", "/card-list", "/enhance", "/synthesis", "/trade"];
@@ -93,7 +94,7 @@ export default function BottomNavBar() {
       {/* 튜토리얼 화살표 — overflow-x-hidden 컨테이너 밖에서 렌더링 */}
       {tutorialAllowedName && arrowIdx >= 0 && !arrowDismissed && activeItem !== tutorialAllowedName && (
         <img
-          src={`/assets/tutorial/arrow.webp`}
+          src={`${ASSET_BASE}/assets/tutorial/arrow.webp`}
           alt=""
           className="tutorial-arrow-bounce"
           style={{
@@ -126,7 +127,7 @@ export default function BottomNavBar() {
                   width: "12.5cqw",
                   height: "4.7cqw",
                   fontSize: "1.6cqw",
-                  backgroundImage: `url('/assets/002/lowerButton_001.webp')`,
+                  backgroundImage: `url('${ASSET_BASE}/assets/002/lowerButton_001.webp')`,
                   backgroundSize: "100% 100%",
                   imageRendering: "pixelated",
                   filter: (item.disabled || item.name === activeItem || tutorialQuestScriptVisible) ? "brightness(0.75)" : undefined,

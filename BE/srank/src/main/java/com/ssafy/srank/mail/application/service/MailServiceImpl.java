@@ -19,6 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MailServiceImpl implements MailService{
     private final MailBoxRepository mailBoxRepository;
+    // TODO: 보상 지급 서비스 있으면 주입
      private final UserService userService;
 
     @Override

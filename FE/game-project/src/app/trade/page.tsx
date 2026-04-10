@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { usePrivy } from "@privy-io/react-auth";
 import { useUserStore } from "@/store/useUserStore";
 import { useGameStore } from "@/store/useGameStore";
 import api from "@/lib/axios";
 // useTrade (직접 온체인 호출) 제거 — BE가 비동기로 블록체인 처리
 import "./trade.css";
 
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 // ── NineSliceBox ──
 interface NineSliceBoxProps {
@@ -51,7 +53,7 @@ function normalizeSkillType(type: string): string {
 }
 
 function getSkillIcon(type: string): string {
-  return `/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
+  return `${ASSET_BASE}/assets/003-01/${normalizeSkillType(type).toLowerCase()}.webp`;
 }
 
 const SKILL_ICON_STYLE: React.CSSProperties = { height: '1em', width: 'auto', verticalAlign: 'middle', imageRendering: 'pixelated', display: 'inline-block' };
@@ -230,6 +232,7 @@ function useCustomScroll(contentHeight: number, wrapperHeight: number) {
 
 // ══════════════════════════════════════════
 export default function TradePage() {
+  const { getAccessToken } = usePrivy();
   const { accessToken } = useUserStore();
   const { coffee, usedCardIds, setUsedCardIds, setListedCardIds, marketRefreshSignal } = useGameStore();
   const [tab, setTab] = useState<TabType>("BUY");
@@ -274,7 +277,7 @@ export default function TradePage() {
   const histListRef = useRef<HTMLDivElement>(null);
   const histScroll = useCustomScroll(histListHeight, histWrapHeight);
 
-  const getToken = useCallback(async () => accessToken, [accessToken]);
+  const getToken = useCallback(async () => accessToken || await getAccessToken(), [accessToken, getAccessToken]);
 
   // ── 구매 목록 fetch (BE는 파라미터 미지원 → 전체 조회 후 FE 클라이언트 필터링) ──
   const fetchListings = useCallback(async () => {
@@ -643,7 +646,7 @@ export default function TradePage() {
           <button className="trade-search-btn" onClick={fetchListings}>검색</button>
         </div>
 
-        <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-list-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-list-box">
           <div className="trade-list-wrapper" ref={buyScroll.wrapperRef} onWheel={buyScroll.handleWheel} {...buyScroll.swipeHandlers}>
             <div className="trade-list-inner" ref={buyListRef} style={{ transform: `translateY(-${buyScroll.scrollOffset}px)` }}>
               {isBuyLoading ? (
@@ -685,16 +688,16 @@ export default function TradePage() {
       </div>
 
       {/* 우측 상세 */}
-      <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-right-box">
+      <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-right-box">
         <div className="trade-token-row">
-          <img className="trade-token-icon" src={`/assets/002/coffee_002.webp`} alt="coffee" />
+          <img className="trade-token-icon" src={`${ASSET_BASE}/assets/002/coffee_002.webp`} alt="coffee" />
           <span className="trade-token-text">소지 커피 {(coffee ?? 0).toLocaleString()}잔</span>
         </div>
 
         {selectedListing ? (
           <div className="trade-right-inner" style={{ marginTop: "20px" }}>
             {renderCardWithStats(selectedListing.imageUrl, selectedListing.name, selectedListing.skill1, selectedListing.skill2, selectedListing.skill3, selectedListing.enhanceLevel, selectedListing.grade)}
-            <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
               <div className="trade-right-info-text">
                 {selectedListing.name}({selectedListing.grade}등급/+{selectedListing.enhanceLevel})<br />
                 남은 강화 횟수 : {selectedListing.remainEnhanceCount}<br />
@@ -729,7 +732,7 @@ export default function TradePage() {
           </div>
         </div>
 
-        <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-list-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-list-box">
           <div className="trade-list-wrapper" ref={sellScroll.wrapperRef} onWheel={sellScroll.handleWheel} {...sellScroll.swipeHandlers}>
             <div className="trade-sell-grid" ref={sellGridRef} style={{ transform: `translateY(-${sellScroll.scrollOffset}px)` }}>
               {isSellLoading ? (
@@ -778,16 +781,16 @@ export default function TradePage() {
       </div>
 
       {/* 우측 상세 */}
-      <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-right-box">
+      <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-right-box">
         <div className="trade-token-row">
-          <img className="trade-token-icon" src={`/assets/002/coffee_002.webp`} alt="coffee" />
+          <img className="trade-token-icon" src={`${ASSET_BASE}/assets/002/coffee_002.webp`} alt="coffee" />
           <span className="trade-token-text">소지 커피 {(coffee ?? 0).toLocaleString()}잔</span>
         </div>
 
         {selectedMyCard ? (
           <div className="trade-right-inner" style={{ marginTop: "20px" }}>
             {renderCardWithStats(selectedMyCard.imageUrl, selectedMyCard.name, selectedMyCard.skill1, selectedMyCard.skill2, selectedMyCard.skill3, selectedMyCard.enhanceLevel, selectedMyCard.grade)}
-            <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
               <div className="trade-right-info-text">
                 {selectedMyCard.name}({selectedMyCard.grade}등급/+{selectedMyCard.enhanceLevel})<br />
                 남은 강화 횟수 : {selectedMyCard.remainEnhanceCount}
@@ -849,7 +852,7 @@ export default function TradePage() {
           <button className="trade-search-btn" onClick={fetchHistory}>검색</button>
         </div>
 
-        <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-list-box">
+        <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-list-box">
           <div className="trade-list-wrapper" ref={histScroll.wrapperRef} onWheel={histScroll.handleWheel} {...histScroll.swipeHandlers}>
             <div className="trade-list-inner" ref={histListRef} style={{ transform: `translateY(-${histScroll.scrollOffset}px)` }}>
               {isHistoryLoading ? (
@@ -890,17 +893,17 @@ export default function TradePage() {
       </div>
 
       {/* 우측 상세 */}
-      <NineSliceBox src={`/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-right-box">
+      <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_000.webp`} slice={[121, 248, 85, 248]} framePadding={16} borderScale={0.5} className="trade-right-box">
         {selectedHistItem ? (
           <div className="trade-right-inner" style={{ paddingTop: "30px" }}>
             {renderCardWithStats(selectedHistItem.imageUrl, selectedHistItem.cardName, selectedHistItem.skill1, selectedHistItem.skill2, selectedHistItem.skill3, selectedHistItem.enhanceLevel, selectedHistItem.grade)}
-            <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
               <div className="trade-right-info-text">
                 {selectedHistItem.cardName}({selectedHistItem.grade}등급/+{selectedHistItem.enhanceLevel})<br />
                 남은 강화 횟수 : {selectedHistItem.remainEnhanceCount}
               </div>
             </NineSliceBox>
-            <NineSliceBox src={`/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
+            <NineSliceBox src={`${ASSET_BASE}/assets/008/questInf_001.webp`} slice={[108, 260, 129, 340]} framePadding={12} borderScale={0.35} className="trade-right-info-box">
               <div className="trade-right-info-text trade-right-date-text">
                 {selectedHistItem.status === "판매중" && (
                   <>

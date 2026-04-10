@@ -1,6 +1,7 @@
 package com.ssafy.srank.security;
 
 public record CurrentUserPrincipal(
-        Long userId
+        Long userId,
+        String privyId
 ) {
 }

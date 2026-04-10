@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-export const dynamic = "force-static";
+const ASSET_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -14,12 +14,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#0f172a',
     icons: [
       {
-        src: '/assets/icons/icon-192.webp',
+        src: `${ASSET_BASE}/assets/icons/icon-192.webp`,
         sizes: '192x192',
         type: 'image/webp',
       },
       {
-        src: '/assets/icons/icon-512.webp',
+        src: `${ASSET_BASE}/assets/icons/icon-512.webp`,
         sizes: '512x512',
         type: 'image/webp',
       },
