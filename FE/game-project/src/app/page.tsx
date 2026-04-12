@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore } from "@/store/useUserStore";
 
@@ -21,6 +21,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 export default function Home() {
   const { isAuthenticated, isNewUser, nickname } = useUserStore();
   const { gameStatus, setNickname, startGame, setGameStatus, isHUDModalOpen, setTutorialActive, setTutorialIsNewUser } = useGameStore();
+  const [guestLoading, setGuestLoading] = useState(false);
 
   const kakaoLogin = () => {
     const redirectUri = KAKAO_REDIRECT_URI || `${window.location.origin}/auth/callback`;
@@ -32,6 +33,7 @@ export default function Home() {
   };
 
   const guestLogin = async () => {
+    setGuestLoading(true);
     try {
       const { getDeviceId } = await import('@/lib/deviceId');
       const deviceId = await getDeviceId();
@@ -44,7 +46,7 @@ export default function Home() {
       const data = await res.json();
 
       if (data.success) {
-        const { accessToken, refreshToken, isNewUser } = data.data;
+        const { accessToken, refreshToken, newUser: isNewUser } = data.data;
         useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: true });
         if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
 
@@ -72,6 +74,8 @@ export default function Home() {
       }
     } catch (err) {
       console.error('[GuestLogin] error:', err);
+    } finally {
+      setGuestLoading(false);
     }
   };
 
@@ -121,9 +125,10 @@ export default function Home() {
           </button>
           <button
             onClick={guestLogin}
-            className="flex items-center gap-3 bg-white text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-gray-100 active:bg-gray-200"
+            disabled={guestLoading}
+            className="flex items-center gap-3 bg-white text-[#3C1E1E] px-5 py-2.5 rounded text-base font-semibold font-sans transition-colors shadow hover:bg-gray-100 active:bg-gray-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            게스트로 시작하기
+            {guestLoading ? '로그인 중...' : '게스트로 시작하기'}
           </button>
         </div>
       )}

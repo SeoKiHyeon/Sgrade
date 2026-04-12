@@ -33,7 +33,7 @@ export default function KakaoCallbackPage() {
         const loginData = await loginRes.json();
 
         if (loginData.success) {
-          const { accessToken, refreshToken, isNewUser } = loginData.data;
+          const { accessToken, refreshToken, newUser: isNewUser } = loginData.data;
 
           useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: false });
           if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
