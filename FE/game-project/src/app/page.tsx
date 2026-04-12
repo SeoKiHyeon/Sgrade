@@ -14,7 +14,6 @@ declare global {
 const GameCanvas = dynamic(() => import("@/components/GameCanvas"), { ssr: false });
 const MainHUD = dynamic(() => import("@/components/MainHUD"), { ssr: false });
 
-const KAKAO_REST_API_KEY = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY!;
 const KAKAO_REDIRECT_URI = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI!;
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -25,11 +24,22 @@ export default function Home() {
 
   const kakaoLogin = () => {
     const redirectUri = KAKAO_REDIRECT_URI || `${window.location.origin}/auth/callback`;
-    const url = new URL('https://kauth.kakao.com/oauth/authorize');
-    url.searchParams.set('client_id', KAKAO_REST_API_KEY);
-    url.searchParams.set('redirect_uri', redirectUri);
-    url.searchParams.set('response_type', 'code');
-    window.location.href = url.toString();
+
+    if (!window.Kakao) {
+      console.error('[Kakao] SDK not loaded');
+      return;
+    }
+
+    if (!window.Kakao.isInitialized()) {
+      const jsKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
+      if (!jsKey) {
+        console.error('[Kakao] JS key not set');
+        return;
+      }
+      window.Kakao.init(jsKey);
+    }
+
+    window.Kakao.Auth.authorize({ redirectUri });
   };
 
   const guestLogin = async () => {

@@ -36,7 +36,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
         <meta
           httpEquiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://t1.kakaocdn.net https://t1.kakao.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://j14e204.p.ssafy.io:8001 http://localhost:8080; connect-src 'self' https: http://localhost:8080 https://j14e204.p.ssafy.io:8001 https://kauth.kakao.com https://kapi.kakao.com; frame-src 'self' https://kauth.kakao.com;"
+          content="default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://t1.kakaocdn.net https://t1.kakao.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://srank.quest http://localhost:8080; connect-src 'self' https: http://localhost:8080 https://srank.quest https://kauth.kakao.com https://kapi.kakao.com; frame-src 'self' https://kauth.kakao.com;"
         />
         {/* Kakao JS SDK */}
         <Script

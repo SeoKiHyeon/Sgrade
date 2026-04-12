@@ -24,7 +24,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       router.push('/onboarding');
     }
     if (isAuthenticated && isNewUser === false && pathname === '/onboarding') {
-      router.push('/main');
+      router.push('/');
     }
   }, [isAuthenticated, isNewUser, pathname, router]);
 
