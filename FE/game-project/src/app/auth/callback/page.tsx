@@ -37,6 +37,7 @@ export default function KakaoCallbackPage() {
 
           useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: false });
           if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
+          useGameStore.getState().setAuth(accessToken);
 
           sendGAEvent("login_success", {
             user_type: isNewUser ? "new" : "returning",

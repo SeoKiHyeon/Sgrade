@@ -47,6 +47,7 @@ export default function Home() {
         const { accessToken, refreshToken, isNewUser } = data.data;
         useUserStore.getState().setAuth(accessToken, { isNewUser, isGuest: true });
         if (refreshToken) useUserStore.getState().updateRefreshToken(refreshToken);
+        useGameStore.getState().setAuth(accessToken);
 
         if (isNewUser) {
           sessionStorage.setItem('tutorialPending', '1');
